@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 //==============================================================================
 // definitions
 //==============================================================================
@@ -11,17 +13,22 @@ enum Type {
 enum Term {
     Variable(String),
     Abstraction {
-        variable: String,
-        variable_type: Type,
-        term: Box<Term>,
+        x: String,
+        T: Type,
+        t: Box<Term>,
     },
     Application {
-        lhs: Box<Term>,
-        rhs: Box<Term>,
+        t1: Box<Term>,
+        t2: Box<Term>,
     },
     Sequence {
-        lhs: Box<Term>,
-        rhs: Box<Term>,
+        t1: Box<Term>,
+        t2: Box<Term>,
+    },
+    LetBinding {
+        x: String,
+        t1: Box<Term>,
+        t2: Box<Term>,
     },
 }
 
@@ -42,14 +49,12 @@ impl std::fmt::Display for Type {
 impl std::fmt::Display for Term {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::Variable(variable) => write!(f, "{}", variable),
-            Self::Abstraction {
-                variable,
-                variable_type,
-                term,
-            } => write!(f, "(λ{} : {}.{})", variable, variable_type, term),
-            Self::Application { lhs, rhs } => write!(f, "({} {})", lhs, rhs),
-            Self::Sequence { lhs, rhs } => write!(f, "({}; {})", lhs, rhs),
+            Self::Variable(x) => write!(f, "{}", x),
+            Self::Abstraction { x, T, t } =>
+                write!(f, "(λ{} : {}.{})", x, T, t),
+            Self::Application { t1, t2 } => write!(f, "({} {})", t1, t2),
+            Self::Sequence { t1, t2 } => write!(f, "({}; {})", t1, t2),
+            Self::LetBinding { x, t1, t2 } => write!(f, "let {}={} in {}", x, t1, t2),
         }
     }
 }
@@ -57,20 +62,52 @@ impl std::fmt::Display for Term {
 //==============================================================================
 // errors
 //==============================================================================
-#[derive(Debug)]
-pub struct TypeDeriveError(String);
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TypeErrorKind {
+    Derive,
+    Synthesize,
+    Check,
+}
 
-impl std::fmt::Display for TypeDeriveError {
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TypeError{
+    kind: TypeErrorKind,
+    message: String,
+}
+
+impl std::fmt::Display for TypeError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "failed to derive type: {}", self.0)
+
+        let verb = match self.kind {
+            TypeErrorKind::Derive => "derive",
+            TypeErrorKind::Synthesize => "synthesis",
+            TypeErrorKind::Check => "check",
+        };
+
+        write!(f, "failed to {} type: {}", verb, self.message)
     }
 }
 
-impl std::error::Error for TypeDeriveError {}
+impl std::error::Error for TypeError {}
 
-impl TypeDeriveError {
-    fn new<T>(message: impl AsRef<str>) -> Result<T, Self> {
-        Err(Self(message.as_ref().to_string()))
+impl TypeError {
+    fn new<T>(kind: TypeErrorKind, message: impl AsRef<str>) -> Result<T, Self> {
+        Err(Self{
+            kind,
+            message: message.as_ref().to_string()
+        })
+    }
+
+    fn new_derive<T>(message: impl AsRef<str>) -> Result<T, Self> {
+        Self::new(TypeErrorKind::Derive, message)
+    }
+
+    fn new_synthesize<T>(message: impl AsRef<str>) -> Result<T, Self> {
+        Self::new(TypeErrorKind::Synthesize, message)
+    }
+
+    fn new_check<T>(message: impl AsRef<str>) -> Result<T, Self> {
+        Self::new(TypeErrorKind::Check, message)
     }
 }
 
@@ -78,72 +115,111 @@ impl TypeDeriveError {
 // typechecker
 //==============================================================================
 impl Term {
+    //--------------------------------------------------------------------------
     fn derive_type(
         &self,
-        mut type_context: std::collections::HashMap<String, Type>,
-    ) -> Result<Type, TypeDeriveError> {
+        mut gamma: HashMap<String, Type>,
+    ) -> Result<Type, TypeError> {
         match self {
-            Term::Variable(variable) => match type_context.get(variable) {
+            Self::Variable(variable) => match gamma.get(variable) {
                 Some(variable_type) => Ok(variable_type.clone()),
-                None => TypeDeriveError::new(format!(
+                None => TypeError::new_derive(format!(
                     "expected variable `{}` to be found in context, but was missing",
                     variable,
                 )),
             },
-            Term::Abstraction {
-                variable,
-                variable_type,
-                term,
-            } => {
-                let existing_entry = type_context.insert(variable.clone(), variable_type.clone());
+            Self::Abstraction { x, T, t } => {
+                let existing_entry = gamma.insert(x.clone(), T.clone());
                 if let Some(existing_type) = existing_entry {
-                    return TypeDeriveError::new(format!(
+                    return TypeError::new_derive(format!(
                         "expected variable `{}` to not be found in context, but was already present with type `{}`",
-                        variable, existing_type,
+                        x, existing_type,
                     ));
                 }
 
-                let type_in = Box::new(variable_type.clone());
-                let type_out = Box::new(term.derive_type(type_context)?);
+                let type_in = Box::new(T.clone());
+                let type_out = Box::new(t.derive_type(gamma)?);
                 Ok(Type::Function(type_in, type_out))
-            }
-            Term::Application { lhs, rhs } => {
-                let type_lhs = lhs.derive_type(type_context.clone())?;
-                let type_rhs = rhs.derive_type(type_context.clone())?;
+            },
+            Self::Application { t1, t2 } => {
+                let T1 = t1.derive_type(gamma.clone())?;
+                let T2 = t2.derive_type(gamma.clone())?;
 
-                let Type::Function(type_in, type_out) = type_lhs else {
-                    return TypeDeriveError::new(format!(
+                let Type::Function(type_in, type_out) = T1 else {
+                    return TypeError::new_derive(format!(
                         "expected term `{}` to be a function type but was `{}`",
-                        lhs, type_lhs,
+                        t1, T1,
                     ));
                 };
 
-                if *type_in != type_rhs {
-                    return TypeDeriveError::new(format!(
+                if *type_in != T2 {
+                    return TypeError::new_derive(format!(
                         "expected term `{}` to be of type `{}` but was `{}`",
-                        rhs, type_in, type_rhs,
+                        t2, type_in, T2,
                     ));
                 }
 
                 Ok(*type_out)
-            }
-            Term::Sequence { lhs, rhs } => {
-                let type_lhs = lhs.derive_type(type_context.clone())?;
-                let type_rhs = rhs.derive_type(type_context.clone())?;
+            },
+            Self::Sequence { t1, t2 } => {
+                let T1 = t1.derive_type(gamma.clone())?;
+                let T2 = t2.derive_type(gamma.clone())?;
 
-                if type_lhs != Type::Unit {
-                    return TypeDeriveError::new(format!(
+                if T1 != Type::Unit {
+                    return TypeError::new_derive(format!(
                         "expected term `{}` to be of type `{}` but was `{}`",
-                        lhs,
+                        t1,
                         Type::Unit,
-                        type_lhs,
+                        T1,
                     ));
                 }
 
-                Ok(type_rhs)
-            }
+                Ok(T2)
+            },
+            Self::LetBinding { x, t1, t2 } => {
+                let T1 = t1.derive_type(gamma.clone())?;
+
+                let existing_entry = gamma.insert(x.clone(), T1.clone());
+                if let Some(existing_type) = existing_entry {
+                    return TypeError::new_derive(format!(
+                        "expected variable `{}` to not be found in context, but was already present with type `{}`",
+                        x, existing_type,
+                    ));
+                }
+
+                let T2 = t2.derive_type(gamma.clone())?;
+                Ok(T2)
+            },
         }
-    }
+    } // END derive_type
+
+    //--------------------------------------------------------------------------
+    fn synthesize_type(
+        &self,
+        mut gamma: HashMap<String, Type>,
+    ) -> Result<Type, TypeError> {
+        todo!();
+    } // END synthesize_type
+
+    //--------------------------------------------------------------------------
+    fn check_type(
+        &self,
+        expected: Type,
+        mut gamma: HashMap<String, Type>,
+    ) -> Result<(), TypeError> {
+        match self {
+            Self::Variable(x) => match gamma.get(x) {
+                Some(T) => *T == expected,
+                None => false,
+            },
+            Self::Abstraction {x, T, t } => todo!(),
+            Self::Application { t1, t2 } => todo!(),
+            Self::Sequence { t1, t2 } => todo!(),
+            Self::LetBinding { x, t1, t2 } => todo!(),
+        };
+
+        Ok(())
+    } // END check_type
 }
 
 //==============================================================================
@@ -153,30 +229,30 @@ fn main() {
     // well formed terms
     eprintln!();
     eprintln!("some well formed terms:");
-    print_and_derive(
+    run_derive(
         [("x".to_string(), Type::Unit)].into(),
         Term::Variable("x".to_string()),
     );
-    print_and_derive(
+    run_derive(
         [].into(),
         Term::Abstraction {
-            variable: "x".to_string(),
-            variable_type: Type::Unit,
-            term: Box::new(Term::Variable("x".to_string())),
+            x: "x".to_string(),
+            T: Type::Unit,
+            t: Box::new(Term::Variable("x".to_string())),
         },
     );
-    print_and_derive(
+    run_derive(
         [("y".to_string(), Type::Unit)].into(),
         Term::Application {
-            lhs: Box::new(Term::Abstraction {
-                variable: "x".to_string(),
-                variable_type: Type::Unit,
-                term: Box::new(Term::Variable("x".to_string())),
+            t1: Box::new(Term::Abstraction {
+                x: "x".to_string(),
+                T: Type::Unit,
+                t: Box::new(Term::Variable("x".to_string())),
             }),
-            rhs: Box::new(Term::Variable("y".to_string())),
+            t2: Box::new(Term::Variable("y".to_string())),
         },
     );
-    print_and_derive(
+    run_derive(
         [
             (
                 "x".to_string(),
@@ -186,38 +262,38 @@ fn main() {
         ]
         .into(),
         Term::Application {
-            lhs: Box::new(Term::Variable("x".to_string())),
-            rhs: Box::new(Term::Variable("y".to_string())),
+            t1: Box::new(Term::Variable("x".to_string())),
+            t2: Box::new(Term::Variable("y".to_string())),
         },
     );
 
     // some malformed terms
     eprintln!();
     eprintln!("some malformed terms:");
-    print_and_derive(
+    run_derive(
         [].into(),
         Term::Abstraction {
-            variable: "x".to_string(),
-            variable_type: Type::Unit,
-            term: Box::new(Term::Variable("y".to_string())),
+            x: "x".to_string(),
+            T: Type::Unit,
+            t: Box::new(Term::Variable("y".to_string())),
         },
     );
-    print_and_derive(
+    run_derive(
         [("x".to_string(), Type::Unit)].into(),
         Term::Abstraction {
-            variable: "x".to_string(),
-            variable_type: Type::Unit,
-            term: Box::new(Term::Variable("y".to_string())),
+            x: "x".to_string(),
+            T: Type::Unit,
+            t: Box::new(Term::Variable("y".to_string())),
         },
     );
-    print_and_derive(
+    run_derive(
         [("x".to_string(), Type::Unit), ("y".to_string(), Type::Unit)].into(),
         Term::Application {
-            lhs: Box::new(Term::Variable("x".to_string())),
-            rhs: Box::new(Term::Variable("y".to_string())),
+            t1: Box::new(Term::Variable("x".to_string())),
+            t2: Box::new(Term::Variable("y".to_string())),
         },
     );
-    print_and_derive(
+    run_derive(
         [
             (
                 "x".to_string(),
@@ -230,22 +306,22 @@ fn main() {
         ]
         .into(),
         Term::Application {
-            lhs: Box::new(Term::Variable("x".to_string())),
-            rhs: Box::new(Term::Variable("y".to_string())),
+            t1: Box::new(Term::Variable("x".to_string())),
+            t2: Box::new(Term::Variable("y".to_string())),
         },
     );
 
     // sequence extension
     eprintln!();
     eprintln!("sequence extension:");
-    print_and_derive(
+    run_derive(
         [("x".to_string(), Type::Unit), ("y".to_string(), Type::Unit)].into(),
         Term::Sequence {
-            lhs: Box::new(Term::Variable("x".to_string())),
-            rhs: Box::new(Term::Variable("y".to_string())),
+            t1: Box::new(Term::Variable("x".to_string())),
+            t2: Box::new(Term::Variable("y".to_string())),
         },
     );
-    print_and_derive(
+    run_derive(
         [
             (
                 "x".to_string(),
@@ -255,50 +331,136 @@ fn main() {
         ]
         .into(),
         Term::Sequence {
-            lhs: Box::new(Term::Variable("x".to_string())),
-            rhs: Box::new(Term::Variable("y".to_string())),
+            t1: Box::new(Term::Variable("x".to_string())),
+            t2: Box::new(Term::Variable("y".to_string())),
         },
     );
-    print_and_derive(
+    run_derive(
         [("y".to_string(), Type::Unit)].into(),
         Term::Sequence {
-            lhs: Box::new(Term::Application {
-                lhs: Box::new(Term::Abstraction {
-                    variable: "x".to_string(),
-                    variable_type: Type::Unit,
-                    term: Box::new(Term::Variable("x".to_string())),
+            t1: Box::new(Term::Application {
+                t1: Box::new(Term::Abstraction {
+                    x: "x".to_string(),
+                    T: Type::Unit,
+                    t: Box::new(Term::Variable("x".to_string())),
                 }),
-                rhs: Box::new(Term::Variable("y".to_string())),
+                t2: Box::new(Term::Variable("y".to_string())),
             }),
-            rhs: Box::new(Term::Abstraction {
-                variable: "x".to_string(),
-                variable_type: Type::Unit,
-                term: Box::new(Term::Variable("x".to_string())),
+            t2: Box::new(Term::Abstraction {
+                x: "x".to_string(),
+                T: Type::Unit,
+                t: Box::new(Term::Variable("x".to_string())),
+            }),
+        },
+    );
+
+    // let bindings extension
+    eprintln!();
+    eprintln!("let bindings extension:");
+    run_derive(
+        [
+            (
+                "y".to_string(),
+                Type::Function(Box::new(Type::Unit), Box::new(Type::Unit)),
+            ),
+            ("z".to_string(), Type::Unit),
+        ].into(),
+        Term::LetBinding {
+            x: "x".to_string(),
+            t1: Box::new(Term::Variable("y".to_string())),
+            t2: Box::new(Term::Application {
+                t1: Box::new(Term::Variable("x".to_string())),
+                t2: Box::new(Term::Variable("z".to_string())),
             }),
         },
     );
 }
 
-fn print_and_derive(type_context: std::collections::HashMap<String, Type>, term: Term) {
-    let type_context_string = type_context
+//==============================================================================
+// derive harness
+//==============================================================================
+fn run_derive(
+    gamma: HashMap<String, Type>,
+    t: Term,
+) {
+    let formatted_term = format_term(&gamma, &t);
+
+    let T_string = match t.derive_type(gamma) {
+        Ok(T) => format!("{}", T),
+        Err(error) => format!("[ERROR {}]", error),
+    };
+
+    eprintln!(
+        "{} : {}",
+        formatted_term,
+        T_string,
+    );
+}
+
+//==============================================================================
+// synthesize harness
+//==============================================================================
+fn run_synthesize(
+    gamma: HashMap<String, Type>,
+    t: Term,
+) {
+    let formatted_term = format_term(&gamma, &t);
+
+    let T_string = match t.synthesize_type(gamma) {
+        Ok(T) => format!("{}", T),
+        Err(error) => format!("[ERROR {}]", error),
+    };
+
+    eprintln!(
+        "{} => {}",
+        formatted_term,
+        T_string,
+    );
+}
+
+//==============================================================================
+// check harness
+//==============================================================================
+fn run_check(
+    gamma: HashMap<String, Type>,
+    t: Term,
+    expected: Type,
+) {
+    let formatted_term = format_term(&gamma, &t);
+
+    eprintln!(
+        "{} <= {}",
+        formatted_term,
+        expected,
+    );
+
+    match t.check_type(expected.clone(), gamma) {
+        Ok(()) => eprintln!("ok"),
+        Err(error) => eprintln!("ERROR {}", error)
+    }
+}
+
+//==============================================================================
+// util
+//==============================================================================
+fn format_term(
+    gamma: &HashMap<String, Type>,
+    t: &Term,
+) -> String {
+    let gamma_string = gamma
         .iter()
         .map(|(variable, variable_type)| format!("{} : {}", variable, variable_type))
         .collect::<Vec<_>>()
         .join(", ");
 
-    let space = if type_context_string.is_empty() {
+    let space = if gamma_string.is_empty() {
         ""
     } else {
         " "
     };
 
-    let type_string = match term.derive_type(type_context) {
-        Ok(term_type) => format!("{}", term_type),
-        Err(error) => format!("[ERROR {}]", error),
-    };
-
-    eprintln!(
-        "{}{}⊢ {} : {}",
-        type_context_string, space, term, type_string
+    format!(
+        "{}{}⊢ {}",
+        gamma_string, space, t
     )
 }

@@ -1,0 +1,192 @@
+\documentclass[13pt, a4paper]{article}
+
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{amsthm}
+\usepackage{bussproofs}
+\usepackage{fancyhdr}
+\usepackage[margin=3cm]{geometry}
+\usepackage{hyperref}
+\usepackage{mathpartir}
+\usepackage{stmaryrd}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{proposition}{Proposition}
+
+\pagestyle{fancy}
+\fancyhf{} % Clear all header and footer fields
+
+% Header: left, center, right
+\fancyhead[L]{Programming Languages 2}
+\fancyhead[C]{Homework 07}
+\fancyhead[R]{\today}
+\fancyfoot[C]{\thepage}
+
+\begin{document}
+
+Simon Sutoris 7542170
+
+%===============================================================================
+\section*{1 Normalization}
+%===============================================================================
+
+Extend with the Let Binding in chapter 11.5.
+
+The definition does not need to be changed:
+
+\begin{itemize}
+\item $R_\text{A}(\texttt{t})$ iff \texttt{t} halts.
+\item $R_{\text{T}_1\to \text{T}_2}(\texttt{t})$ iff \texttt{t} halts and, whenever $R_{\text{T}_1}(\texttt{s})$, we have $R_{\text{T}_2}(\texttt{t}\,\texttt{s})$
+\end{itemize}
+
+Extend Lemma 12.1.4 (Theorem \ref{thm:12-1-4})and 12.1.5 (Theorem \ref{thm:12-1-5}):
+
+\begin{theorem}\label{thm:12-1-4}
+If $t : T$ and $t \to t'$, then $R_T(t)$ iff $R_T(t')$.
+\end{theorem}
+\begin{proof}
+By induction on the structure of the type T. If $T = A$, there is nothing more to show. Otherwise, see the new evaluation rules:
+
+\begin{prooftree}
+  \AxiomC{$$}
+  \RightLabel{\textsc{E-LetV}}
+  \UnaryInfC{$\texttt{let}\,x=v_1\,\texttt{in}\,t_2\to [x\mapsto v_1]t_2$}
+\end{prooftree}
+
+\begin{prooftree}
+  \AxiomC{$t_1 \to t_1'$}
+  \RightLabel{\textsc{E-Let}}
+  \UnaryInfC{$\texttt{let}\,x=t_1\,\texttt{in}\,t_2\to \texttt{let}\,x=t_1'\,\texttt{in}\,t_2$}
+\end{prooftree}
+
+Both rules make progress. If the term after the evaluation halts, so does the term before the evaluation, because a single evaluation step changes the term to after the evaluation.
+
+\end{proof}
+
+\begin{theorem}\label{thm:12-1-5}
+If $X_1:T_1,...,x:n:T_n\vdash t:T$ and $v_1,...,v_n$ are closed values of the types $T_1...T_n$ with $R_{T_i}(v_i)$ for each $i$, then $R_T([x_1\mapsto v_1]...[x_n\mapsto v_n]t)$.
+\end{theorem}
+\begin{proof}
+By induction on a derivation of $x_1:T_1,...,x_n:T_n\vdash t:T$ on the new case \textsc{T-Let}:
+
+\begin{align}
+& t = \texttt{let}\,x=t_1\,\texttt{in}\,t_2 \\
+& x_1:T_1,...,x_n:T_n\vdash t_1 : T_1 \\
+& x_1:T_1,...,x_n:T_n\vdash t_2 : T_2 \\
+& T = T_2
+\end{align}
+
+The induction hypothesis gives us $R_{T_1}([x_1\mapsto v_1]...[n_1\mapsto v_n]t_1)$ and $R_{T_2}([x_1\mapsto v_1]...[n_1\mapsto v_n]t_2)$. By definition of $R_{T_1 \to T_2}$:
+
+\begin{align}
+    & R_{T_2}( \texttt{let}\,x=[x_1\mapsto v_1]...[n_1\mapsto v_n]t_1\,\texttt{in}\,[x_1\mapsto v_1]...[n_1\mapsto v_n]t_2 ), \\
+    & R_{T_2}([x_1\mapsto v_1]...[n_1\mapsto v_n](\texttt{let}\,x=t_1\,\texttt{in}\,t_2) ),
+\end{align}
+
+\end{proof}
+
+Normalization now follows, since by Theorem \ref{thm:12-1-5} the term $t$ is closed and all $R_T$ are normalizing, for every $T$.
+
+%===============================================================================
+\section*{2 Bidirectional Typing}
+%===============================================================================
+
+\begin{enumerate}
+
+\item % 1
+
+%Typing derivation:
+%
+%\begin{prooftree}
+%  \AxiomC{$$}
+%  \UnaryInfC{$f:?2, x: \texttt{Unit} \vdash f: ?3 \to ?1$}
+%  \AxiomC{$$}
+%  \UnaryInfC{$f:?2, x: \texttt{Unit} \vdash x : ?3$}
+%  \BinaryInfC{$f:?2, x: \texttt{Unit} \vdash f\,x : ?1$}
+%  \UnaryInfC{$f:?2 \vdash \lambda x. f\,x : \texttt{Unit} \to ?1$}
+%  \UnaryInfC{$\vdash \lambda f.\lambda x. f\,x : ?2 \to (\texttt{Unit} \to ?1)$}
+%  \AxiomC{$$}
+%  \UnaryInfC{$y:?4 \vdash y : ?4$}
+%  \UnaryInfC{$\vdash \lambda y.y : ?2$}
+%  \BinaryInfC{$\vdash (\lambda f.\lambda x. f\,x)\,(\lambda y.y) : \texttt{Unit} \to ?1$}
+%  \AxiomC{$$}
+%  \UnaryInfC{$\vdash \texttt{unit} : \texttt{Unit}$}
+%  \BinaryInfC{$\vdash(\lambda f.\lambda x. f\,x)\,(\lambda y.y)\,\texttt{unit} : ?1$}
+%\end{prooftree}
+%
+%\begin{align}
+%?3 &= \texttt{Unit} \\
+%?2 & = ?3 \to ?1 = \texttt{Unit} \to ?1 = ?4 \to ?4 = \texttt{Unit} \to \texttt{Unit} \\
+%?1 &= \texttt{Unit}
+%\end{align}
+
+$\Rightarrow\textsc{App}$
+
+\begin{prooftree}
+  \AxiomC{$$}
+  \UnaryInfC{$\vdash \lambda f.\lambda x. f\,x \Rightarrow ?3 \to (?2 \to ?1)$}
+  \AxiomC{$$}
+  \UnaryInfC{$\vdash \lambda y.y \Leftarrow ?3$}
+  \BinaryInfC{$\vdash (\lambda f.\lambda x. f\,x)\,(\lambda y.y) \Rightarrow ?2 \to ?1$}
+  \AxiomC{$$}
+  \UnaryInfC{$\vdash \texttt{unit} \Leftarrow ?2$}
+  \BinaryInfC{$\vdash(\lambda f.\lambda x. f\,x)\,(\lambda y.y)\,\texttt{unit} \Rightarrow ?1$}
+\end{prooftree}
+
+$\Leftarrow\textsc{App}$
+
+\begin{prooftree}
+  \AxiomC{$$}
+  \UnaryInfC{$\vdash \texttt{unit} \Rightarrow ?2$}
+  \AxiomC{$$}
+  \UnaryInfC{$\vdash \lambda y.y \Rightarrow ?3$}
+  \AxiomC{$$}
+  \UnaryInfC{$\vdash \lambda f.\lambda x. f\,x \Leftarrow ?3 \to (?2 \to ?1)$}
+  \BinaryInfC{$\vdash(\lambda f.\lambda x. f\,x)\,(\lambda y.y) \Leftarrow ?2 \to ?1$}
+  \BinaryInfC{$\vdash(\lambda f.\lambda x. f\,x)\,(\lambda y.y)\,\texttt{unit} \Leftarrow ?1$}
+\end{prooftree}
+
+\item % 2
+Pick Let Binding in chapter 11.5.
+
+\begin{prooftree}
+  \AxiomC{$\Gamma \vdash t_1:T_1$}
+  \AxiomC{$\Gamma,x:T_1 \vdash t_2:T_2$}
+  \RightLabel{\textsc{T-Let}}
+  \BinaryInfC{$\Gamma \vdash \texttt{let}\,x=t_1\,\texttt{in}\,t_2: T_2$}
+\end{prooftree}
+
+Extend with Bidirectional Typing:
+
+\begin{prooftree}
+  \AxiomC{$\Gamma \vdash t_1 \Rightarrow T_1$}
+  \AxiomC{$\Gamma,x:T_1 \vdash t_2 \Rightarrow T_2$}
+  \RightLabel{$\Rightarrow\textsc{Let}$}
+  \BinaryInfC{$\Gamma \vdash \texttt{let}\,x=t_1\,\texttt{in}\,t_2 \Rightarrow T_2$}
+\end{prooftree}
+
+\begin{prooftree}
+  \AxiomC{$\Gamma \vdash t_1 \Rightarrow T_1$}
+  \AxiomC{$\Gamma,x:T_1 \vdash t_2 \Leftarrow T_2$}
+  \RightLabel{$\Leftarrow\textsc{Let}$}
+  \BinaryInfC{$\Gamma \vdash \texttt{let}\,x=t_1\,\texttt{in}\,t_2 \Leftarrow T_2$}
+\end{prooftree}
+
+For $\Rightarrow\textsc{Let}$, we can simply infer the rules ot $t_1$ and $t_2$. For $\Leftarrow\textsc{Let}$, to check the type of the term, we must also check the type oof $t_2$. $t_1$ is unrelated and thus can be inferred. 
+
+\end{enumerate}
+
+%===============================================================================
+\section*{3 Constraint-based Typing}
+%===============================================================================
+
+TODO
+
+%===============================================================================
+\section*{4 Reading}
+%===============================================================================
+
+No questions.
+
+\end{document}
