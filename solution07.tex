@@ -96,31 +96,6 @@ Normalization now follows, since by Theorem \ref{thm:12-1-5} the term $t$ is clo
 
 \item % 1
 
-%Typing derivation:
-%
-%\begin{prooftree}
-%  \AxiomC{$$}
-%  \UnaryInfC{$f:?2, x: \texttt{Unit} \vdash f: ?3 \to ?1$}
-%  \AxiomC{$$}
-%  \UnaryInfC{$f:?2, x: \texttt{Unit} \vdash x : ?3$}
-%  \BinaryInfC{$f:?2, x: \texttt{Unit} \vdash f\,x : ?1$}
-%  \UnaryInfC{$f:?2 \vdash \lambda x. f\,x : \texttt{Unit} \to ?1$}
-%  \UnaryInfC{$\vdash \lambda f.\lambda x. f\,x : ?2 \to (\texttt{Unit} \to ?1)$}
-%  \AxiomC{$$}
-%  \UnaryInfC{$y:?4 \vdash y : ?4$}
-%  \UnaryInfC{$\vdash \lambda y.y : ?2$}
-%  \BinaryInfC{$\vdash (\lambda f.\lambda x. f\,x)\,(\lambda y.y) : \texttt{Unit} \to ?1$}
-%  \AxiomC{$$}
-%  \UnaryInfC{$\vdash \texttt{unit} : \texttt{Unit}$}
-%  \BinaryInfC{$\vdash(\lambda f.\lambda x. f\,x)\,(\lambda y.y)\,\texttt{unit} : ?1$}
-%\end{prooftree}
-%
-%\begin{align}
-%?3 &= \texttt{Unit} \\
-%?2 & = ?3 \to ?1 = \texttt{Unit} \to ?1 = ?4 \to ?4 = \texttt{Unit} \to \texttt{Unit} \\
-%?1 &= \texttt{Unit}
-%\end{align}
-
 $\Rightarrow\textsc{App}$
 
 \begin{prooftree}
@@ -148,16 +123,15 @@ $\Leftarrow\textsc{App}$
 \end{prooftree}
 
 \item % 2
-Pick Let Binding in chapter 11.5.
 
-\begin{prooftree}
-  \AxiomC{$\Gamma \vdash t_1:T_1$}
-  \AxiomC{$\Gamma,x:T_1 \vdash t_2:T_2$}
-  \RightLabel{\textsc{T-Let}}
-  \BinaryInfC{$\Gamma \vdash \texttt{let}\,x=t_1\,\texttt{in}\,t_2: T_2$}
-\end{prooftree}
+%\begin{prooftree}
+%  \AxiomC{$\Gamma \vdash t_1:T_1$}
+%  \AxiomC{$\Gamma,x:T_1 \vdash t_2:T_2$}
+%  \RightLabel{\textsc{T-Let}}
+%  \BinaryInfC{$\Gamma \vdash \texttt{let}\,x=t_1\,\texttt{in}\,t_2: T_2$}
+%\end{prooftree}
 
-Extend with Bidirectional Typing:
+Pick Let Binding in chapter 11.5 and extend with Bidirectional Typing:
 
 \begin{prooftree}
   \AxiomC{$\Gamma \vdash t_1 \Rightarrow T_1$}
@@ -173,7 +147,11 @@ Extend with Bidirectional Typing:
   \BinaryInfC{$\Gamma \vdash \texttt{let}\,x=t_1\,\texttt{in}\,t_2 \Leftarrow T_2$}
 \end{prooftree}
 
-For $\Rightarrow\textsc{Let}$, we can simply infer the rules ot $t_1$ and $t_2$. For $\Leftarrow\textsc{Let}$, to check the type of the term, we must also check the type oof $t_2$. $t_1$ is unrelated and thus can be inferred. 
+%For $\Rightarrow\textsc{Let}$, we can simply infer the rules ot $t_1$ and $t_2$. For $\Leftarrow\textsc{Let}$, to check the type of the term, we must also check the type oof $t_2$. $t_1$ is unrelated and thus can be inferred. 
+
+For $\Rightarrow\textsc{Let}$, to infer the type of the term, both $t_1$ and $t_2$ must be inferred. Since by \textsc{E-LetV} evaluating a Let Binding results to a substitution, to infer the type of $t_2$ we must first infer the type of $t_1$, so we can add $t_1$ to the type context.
+
+For $\Leftarrow\textsc{Let}$, to check the type of the term, we need to check only $t_2$. $t_1$ must be inferred first, because of the substitution.
 
 \end{enumerate}
 
@@ -181,7 +159,9 @@ For $\Rightarrow\textsc{Let}$, we can simply infer the rules ot $t_1$ and $t_2$.
 \section*{3 Constraint-based Typing}
 %===============================================================================
 
-TODO
+For my implementation, I updated my code at:
+
+\url{https://github.com/Rismosch/Programmiersprachen-2-WiSe-2026/tree/main/typechecker}
 
 %===============================================================================
 \section*{4 Reading}

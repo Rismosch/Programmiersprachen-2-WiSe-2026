@@ -1,3 +1,4 @@
+#![allow(non_snake_case)]
 use std::collections::HashMap;
 
 //==============================================================================
@@ -7,6 +8,16 @@ use std::collections::HashMap;
 enum Type {
     Unit,
     Function(Box<Type>, Box<Type>),
+}
+
+impl Type {
+    pub fn fun(T1: Type, T2: Type) -> Self {
+        Self::Function(Box::new(T1), Box::new(T2))
+    }
+
+    pub fn identity_fun(T: Type) -> Self {
+        Self::fun(T.clone(), T)
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -30,6 +41,42 @@ enum Term {
         t1: Box<Term>,
         t2: Box<Term>,
     },
+}
+
+impl Term {
+    pub fn var(x: impl AsRef<str>) -> Self {
+        Self::Variable(x.as_ref().to_string())
+    }
+
+    pub fn abs(x: impl AsRef<str>, T: Type, t: Term) -> Self {
+        Self::Abstraction {
+            x: x.as_ref().to_string(),
+            T,
+            t: Box::new(t),
+        }
+    }
+
+    pub fn app(t1: Term, t2: Term) -> Self {
+        Self::Application {
+            t1: Box::new(t1),
+            t2: Box::new(t2),
+        }
+    }
+
+    pub fn seq(t1: Term, t2: Term) -> Self {
+        Self::Sequence {
+            t1: Box::new(t1),
+            t2: Box::new(t2),
+        }
+    }
+
+    pub fn letb(x: impl AsRef<str>, t1: Term, t2: Term) -> Self {
+        Self::LetBinding {
+            x: x.as_ref().to_string(),
+            t1: Box::new(t1),
+            t2: Box::new(t2),
+        }
+    }
 }
 
 //==============================================================================
@@ -65,7 +112,7 @@ impl std::fmt::Display for Term {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TypeErrorKind {
     Derive,
-    Synthesize,
+    Infer,
     Check,
 }
 
@@ -80,7 +127,7 @@ impl std::fmt::Display for TypeError {
 
         let verb = match self.kind {
             TypeErrorKind::Derive => "derive",
-            TypeErrorKind::Synthesize => "synthesis",
+            TypeErrorKind::Infer => "infer",
             TypeErrorKind::Check => "check",
         };
 
@@ -98,15 +145,15 @@ impl TypeError {
         })
     }
 
-    fn new_derive<T>(message: impl AsRef<str>) -> Result<T, Self> {
+    fn derive<T>(message: impl AsRef<str>) -> Result<T, Self> {
         Self::new(TypeErrorKind::Derive, message)
     }
 
-    fn new_synthesize<T>(message: impl AsRef<str>) -> Result<T, Self> {
-        Self::new(TypeErrorKind::Synthesize, message)
+    fn infer<T>(message: impl AsRef<str>) -> Result<T, Self> {
+        Self::new(TypeErrorKind::Infer, message)
     }
 
-    fn new_check<T>(message: impl AsRef<str>) -> Result<T, Self> {
+    fn check<T>(message: impl AsRef<str>) -> Result<T, Self> {
         Self::new(TypeErrorKind::Check, message)
     }
 }
@@ -115,7 +162,7 @@ impl TypeError {
 // typechecker
 //==============================================================================
 impl Term {
-    //--------------------------------------------------------------------------
+    /// assume `self` to be well typed and derive its type
     fn derive_type(
         &self,
         mut gamma: HashMap<String, Type>,
@@ -123,7 +170,7 @@ impl Term {
         match self {
             Self::Variable(variable) => match gamma.get(variable) {
                 Some(variable_type) => Ok(variable_type.clone()),
-                None => TypeError::new_derive(format!(
+                None => TypeError::derive(format!(
                     "expected variable `{}` to be found in context, but was missing",
                     variable,
                 )),
@@ -131,7 +178,7 @@ impl Term {
             Self::Abstraction { x, T, t } => {
                 let existing_entry = gamma.insert(x.clone(), T.clone());
                 if let Some(existing_type) = existing_entry {
-                    return TypeError::new_derive(format!(
+                    return TypeError::derive(format!(
                         "expected variable `{}` to not be found in context, but was already present with type `{}`",
                         x, existing_type,
                     ));
@@ -146,14 +193,14 @@ impl Term {
                 let T2 = t2.derive_type(gamma.clone())?;
 
                 let Type::Function(type_in, type_out) = T1 else {
-                    return TypeError::new_derive(format!(
+                    return TypeError::derive(format!(
                         "expected term `{}` to be a function type but was `{}`",
                         t1, T1,
                     ));
                 };
 
                 if *type_in != T2 {
-                    return TypeError::new_derive(format!(
+                    return TypeError::derive(format!(
                         "expected term `{}` to be of type `{}` but was `{}`",
                         t2, type_in, T2,
                     ));
@@ -166,7 +213,7 @@ impl Term {
                 let T2 = t2.derive_type(gamma.clone())?;
 
                 if T1 != Type::Unit {
-                    return TypeError::new_derive(format!(
+                    return TypeError::derive(format!(
                         "expected term `{}` to be of type `{}` but was `{}`",
                         t1,
                         Type::Unit,
@@ -181,7 +228,7 @@ impl Term {
 
                 let existing_entry = gamma.insert(x.clone(), T1.clone());
                 if let Some(existing_type) = existing_entry {
-                    return TypeError::new_derive(format!(
+                    return TypeError::derive(format!(
                         "expected variable `{}` to not be found in context, but was already present with type `{}`",
                         x, existing_type,
                     ));
@@ -193,196 +240,223 @@ impl Term {
         }
     } // END derive_type
 
-    //--------------------------------------------------------------------------
-    fn synthesize_type(
+    /// assume bidirectional typing and infer the type of `self`
+    fn infer_type(
         &self,
-        mut gamma: HashMap<String, Type>,
+        gamma: HashMap<String, Type>,
     ) -> Result<Type, TypeError> {
-        todo!();
-    } // END synthesize_type
+        match self {
+            Self::Variable(x) => match gamma.get(x) {
+                Some(T) => Ok(T.clone()),
+                None => TypeError::infer(format!(
+                    "variable {} not found in context",
+                    x,
+                )),
+            },
+            Self::Abstraction { x: _, T: _, t: _ } => todo!(),
+            Self::Application { t1, t2 } => {
+                let T11T12 = t1.infer_type(gamma.clone())?;
+                let Type::Function(T11, T12) = T11T12 else {
+                    return TypeError::infer(format!(
+                        "expected term {} to be a function type but was {}",
+                        t1, T11T12,
+                    ))
+                };
 
-    //--------------------------------------------------------------------------
+                t2.check_type(*T11, gamma)?;
+                Ok(*T12)
+            },
+            Self::Sequence { t1: _, t2: _ } => todo!(),
+            Self::LetBinding { x: _, t1: _, t2: _ } => todo!(),
+        }
+    } // END infer_type
+
+    /// assume bidirectional typing and check the type of `self`
     fn check_type(
         &self,
         expected: Type,
-        mut gamma: HashMap<String, Type>,
+        gamma: HashMap<String, Type>,
     ) -> Result<(), TypeError> {
         match self {
             Self::Variable(x) => match gamma.get(x) {
-                Some(T) => *T == expected,
-                None => false,
+                Some(T) => if *T == expected {
+                    Ok(())
+                } else {
+                    TypeError::check(format!(
+                        "expected variable {} to be of type {} but was {}",
+                        x, expected, T,
+                    ))
+                },
+                None => TypeError::check(format!(
+                    "type of variable {} is unknown",
+                    x
+                )),
             },
-            Self::Abstraction {x, T, t } => todo!(),
-            Self::Application { t1, t2 } => todo!(),
-            Self::Sequence { t1, t2 } => todo!(),
-            Self::LetBinding { x, t1, t2 } => todo!(),
-        };
-
-        Ok(())
+            Self::Abstraction {x: _, T: _, t: _ } => todo!(),
+            Self::Application { t1, t2 } => {
+                let T11 = t2.derive_type(gamma.clone())?;
+                let T12 = expected;
+                t1.check_type(Type::fun(T11, T12), gamma)
+            },
+            Self::Sequence { t1: _, t2: _ } => todo!(),
+            Self::LetBinding { x: _, t1: _, t2: _ } => todo!(),
+        }
     } // END check_type
+}
+
+//==============================================================================
+// tests
+//==============================================================================
+#[test]
+fn should_derive_well_formed_terms_1() {
+    let gamma = to_map([("x", Type::Unit)]);
+    let term = Term::var("x");
+    let derived = term.derive_type(gamma).unwrap();
+    assert!(derived == Type::Unit);
+}
+
+#[test]
+fn should_derive_well_formed_terms_2() {
+    let gamma = to_map([]);
+    let term = Term::abs("x", Type::Unit, Term::var("x"));
+    let derived = term.derive_type(gamma).unwrap();
+    assert!(derived == Type::identity_fun(Type::Unit));
+}
+
+#[test]
+fn should_derive_well_formed_terms_3() {
+    let gamma = to_map([("y", Type::Unit)]);
+    let term = Term::app(
+        Term::abs("x", Type::Unit, Term::var("x")),
+        Term::var("y"),
+    );
+    let derived = term.derive_type(gamma).unwrap();
+    assert!(derived == Type::Unit);
+}
+
+#[test]
+fn should_derive_well_formed_terms_4() {
+    let gamma = to_map([
+        ("x", Type::identity_fun(Type::Unit)),
+        ("y", Type::Unit),
+    ]);
+    let term = Term::app(Term::var("x"), Term::var("y"));
+    let derived = term.derive_type(gamma).unwrap();
+    assert!(derived == Type::Unit);
+}
+
+#[test]
+fn should_return_error_when_deriving_malformed_terms_1() {
+    let gamma = to_map([]);
+    let term = Term::abs("x", Type::Unit, Term::var("y"));
+    let error = term.derive_type(gamma).unwrap_err();
+    assert!(error.kind == TypeErrorKind::Derive);
+}
+
+#[test]
+fn should_return_error_when_deriving_malformed_terms_2() {
+    let gamma = to_map([("x", Type::Unit)]);
+    let term = Term::abs("x", Type::Unit, Term::var("y"));
+    let error = term.derive_type(gamma).unwrap_err();
+    assert!(error.kind == TypeErrorKind::Derive);
+}
+
+#[test]
+fn should_return_error_when_deriving_malformed_terms_3() {
+    let gamma = to_map([("x", Type::Unit), ("y", Type::Unit)]);
+    let term = Term::app(Term::var("x"), Term::var("y"));
+    let error = term.derive_type(gamma).unwrap_err();
+    assert!(error.kind == TypeErrorKind::Derive);
+}
+
+#[test]
+fn should_return_error_when_deriving_malformed_terms_4() {
+    let gamma = to_map([
+        ("x",Type::identity_fun(Type::Unit)),
+        ("y",Type::identity_fun(Type::Unit)),
+    ]);
+    let term = Term::app(Term::var("x"), Term::var("y"));
+    let error = term.derive_type(gamma).unwrap_err();
+    assert!(error.kind == TypeErrorKind::Derive);
 }
 
 //==============================================================================
 // main
 //==============================================================================
 fn main() {
-    // well formed terms
-    eprintln!();
-    eprintln!("some well formed terms:");
-    run_derive(
-        [("x".to_string(), Type::Unit)].into(),
-        Term::Variable("x".to_string()),
-    );
-    run_derive(
-        [].into(),
-        Term::Abstraction {
-            x: "x".to_string(),
-            T: Type::Unit,
-            t: Box::new(Term::Variable("x".to_string())),
-        },
-    );
-    run_derive(
-        [("y".to_string(), Type::Unit)].into(),
-        Term::Application {
-            t1: Box::new(Term::Abstraction {
-                x: "x".to_string(),
-                T: Type::Unit,
-                t: Box::new(Term::Variable("x".to_string())),
-            }),
-            t2: Box::new(Term::Variable("y".to_string())),
-        },
-    );
-    run_derive(
-        [
-            (
-                "x".to_string(),
-                Type::Function(Box::new(Type::Unit), Box::new(Type::Unit)),
-            ),
-            ("y".to_string(), Type::Unit),
-        ]
-        .into(),
-        Term::Application {
-            t1: Box::new(Term::Variable("x".to_string())),
-            t2: Box::new(Term::Variable("y".to_string())),
-        },
-    );
-
-    // some malformed terms
-    eprintln!();
-    eprintln!("some malformed terms:");
-    run_derive(
-        [].into(),
-        Term::Abstraction {
-            x: "x".to_string(),
-            T: Type::Unit,
-            t: Box::new(Term::Variable("y".to_string())),
-        },
-    );
-    run_derive(
-        [("x".to_string(), Type::Unit)].into(),
-        Term::Abstraction {
-            x: "x".to_string(),
-            T: Type::Unit,
-            t: Box::new(Term::Variable("y".to_string())),
-        },
-    );
-    run_derive(
-        [("x".to_string(), Type::Unit), ("y".to_string(), Type::Unit)].into(),
-        Term::Application {
-            t1: Box::new(Term::Variable("x".to_string())),
-            t2: Box::new(Term::Variable("y".to_string())),
-        },
-    );
-    run_derive(
-        [
-            (
-                "x".to_string(),
-                Type::Function(Box::new(Type::Unit), Box::new(Type::Unit)),
-            ),
-            (
-                "y".to_string(),
-                Type::Function(Box::new(Type::Unit), Box::new(Type::Unit)),
-            ),
-        ]
-        .into(),
-        Term::Application {
-            t1: Box::new(Term::Variable("x".to_string())),
-            t2: Box::new(Term::Variable("y".to_string())),
-        },
-    );
-
     // sequence extension
     eprintln!();
     eprintln!("sequence extension:");
-    run_derive(
-        [("x".to_string(), Type::Unit), ("y".to_string(), Type::Unit)].into(),
-        Term::Sequence {
-            t1: Box::new(Term::Variable("x".to_string())),
-            t2: Box::new(Term::Variable("y".to_string())),
-        },
+    derive(
+        [("x", Type::Unit), ("y", Type::Unit)],
+        Term::seq(Term::var("x"), Term::var("y")),
     );
-    run_derive(
+    derive(
         [
-            (
-                "x".to_string(),
-                Type::Function(Box::new(Type::Unit), Box::new(Type::Unit)),
-            ),
-            ("y".to_string(), Type::Unit),
-        ]
-        .into(),
-        Term::Sequence {
-            t1: Box::new(Term::Variable("x".to_string())),
-            t2: Box::new(Term::Variable("y".to_string())),
-        },
+            ("x", Type::identity_fun(Type::Unit)),
+            ("y", Type::Unit),
+        ],
+        Term::seq(Term::var("x"), Term::var("y")),
     );
-    run_derive(
-        [("y".to_string(), Type::Unit)].into(),
-        Term::Sequence {
-            t1: Box::new(Term::Application {
-                t1: Box::new(Term::Abstraction {
-                    x: "x".to_string(),
-                    T: Type::Unit,
-                    t: Box::new(Term::Variable("x".to_string())),
-                }),
-                t2: Box::new(Term::Variable("y".to_string())),
-            }),
-            t2: Box::new(Term::Abstraction {
-                x: "x".to_string(),
-                T: Type::Unit,
-                t: Box::new(Term::Variable("x".to_string())),
-            }),
-        },
+    derive(
+        [("y", Type::Unit)],
+        Term::seq(
+            Term::app(
+                Term::abs("x", Type::Unit, Term::var("x")),
+                Term::var("y"),
+            ),
+            Term::abs("x", Type::Unit, Term::var("x")),
+        ),
     );
 
     // let bindings extension
     eprintln!();
     eprintln!("let bindings extension:");
-    run_derive(
+    derive(
         [
-            (
-                "y".to_string(),
-                Type::Function(Box::new(Type::Unit), Box::new(Type::Unit)),
-            ),
-            ("z".to_string(), Type::Unit),
-        ].into(),
-        Term::LetBinding {
-            x: "x".to_string(),
-            t1: Box::new(Term::Variable("y".to_string())),
-            t2: Box::new(Term::Application {
-                t1: Box::new(Term::Variable("x".to_string())),
-                t2: Box::new(Term::Variable("z".to_string())),
-            }),
-        },
+            ("y", Type::identity_fun(Type::Unit)),
+            ("z", Type::Unit),
+        ],
+        Term::letb(
+            "x",
+            Term::var("y"),
+            Term::app(Term::var("x"), Term::var("z")),
+        ),
+    );
+
+    // bidirectional typing
+    eprintln!();
+    eprintln!("bidirectional typing:");
+
+    infer(
+        [("x", Type::identity_fun(Type::Unit))],
+        Term::var("x"),
+    );
+    check(
+        [("x", Type::identity_fun(Type::Unit))],
+        Term::var("x"),
+        Type::identity_fun(Type::Unit),
+    );
+
+    infer(
+        [],
+        Term::var("x"),
+    );
+    check(
+        [("x", Type::Unit)],
+        Term::var("x"),
+        Type::identity_fun(Type::Unit),
     );
 }
 
 //==============================================================================
-// derive harness
+// harnesses
 //==============================================================================
-fn run_derive(
-    gamma: HashMap<String, Type>,
+fn derive<'a>(
+    gamma: impl AsRef<[(&'a str, Type)]>,
     t: Term,
 ) {
+    let gamma = to_map(gamma);
     let formatted_term = format_term(&gamma, &t);
 
     let T_string = match t.derive_type(gamma) {
@@ -397,16 +471,14 @@ fn run_derive(
     );
 }
 
-//==============================================================================
-// synthesize harness
-//==============================================================================
-fn run_synthesize(
-    gamma: HashMap<String, Type>,
+fn infer<'a>(
+    gamma: impl AsRef<[(&'a str, Type)]>,
     t: Term,
 ) {
+    let gamma = to_map(gamma);
     let formatted_term = format_term(&gamma, &t);
 
-    let T_string = match t.synthesize_type(gamma) {
+    let T_string = match t.infer_type(gamma) {
         Ok(T) => format!("{}", T),
         Err(error) => format!("[ERROR {}]", error),
     };
@@ -418,14 +490,12 @@ fn run_synthesize(
     );
 }
 
-//==============================================================================
-// check harness
-//==============================================================================
-fn run_check(
-    gamma: HashMap<String, Type>,
+fn check<'a>(
+    gamma: impl AsRef<[(&'a str, Type)]>,
     t: Term,
     expected: Type,
 ) {
+    let gamma = to_map(gamma);
     let formatted_term = format_term(&gamma, &t);
 
     eprintln!(
@@ -443,6 +513,12 @@ fn run_check(
 //==============================================================================
 // util
 //==============================================================================
+fn to_map<'a>(gamma: impl AsRef<[(&'a str, Type)]>) -> HashMap<String, Type> {
+    gamma.as_ref().into_iter()
+        .map(|(x, T)| (x.to_string(), T.clone()))
+        .collect::<HashMap<_,_>>()
+}
+
 fn format_term(
     gamma: &HashMap<String, Type>,
     t: &Term,
@@ -464,3 +540,4 @@ fn format_term(
         gamma_string, space, t
     )
 }
+
