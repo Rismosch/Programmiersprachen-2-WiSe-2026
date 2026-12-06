@@ -1,6 +1,13 @@
 [package]
-name = "typechecker"
+name = "typechecker-bin"
 version = "0.1.0"
 edition = "2024"
 
+[workspace]
+members = [ 
+    "crates/typechecker",
+]
+
 [dependencies]
+# internal
+typechecker = { path = "crates/typechecker" }
