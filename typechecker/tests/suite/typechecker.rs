@@ -22,7 +22,10 @@ fn should_derive_well_formed_terms_2() {
 #[test]
 fn should_derive_well_formed_terms_3() {
     let gamma = util::to_map([("y", Type::Unit)]);
-    let term = Term::app(Term::abs("x", Some(Type::Unit), Term::var("x")), Term::var("y"));
+    let term = Term::app(
+        Term::abs("x", Some(Type::Unit), Term::var("x")),
+        Term::var("y"),
+    );
     let derived = term.derive_type(gamma).unwrap();
     assert!(derived == Type::Unit);
 }
@@ -82,7 +85,10 @@ fn should_derive_well_formed_sequence_1() {
 fn should_derive_well_formed_sequence_2() {
     let gamma = util::to_map([("y", Type::Unit)]);
     let term = Term::seq(
-        Term::app(Term::abs("x", Some(Type::Unit), Term::var("x")), Term::var("y")),
+        Term::app(
+            Term::abs("x", Some(Type::Unit), Term::var("x")),
+            Term::var("y"),
+        ),
         Term::abs("x", Some(Type::Unit), Term::var("x")),
     );
     let derived = term.derive_type(gamma).unwrap();

@@ -22,4 +22,3 @@ pub fn format_term(gamma: &HashMap<String, Type>, t: &Term) -> String {
 
     format!("{}{}⊢ {}", gamma_string, space, t)
 }
-

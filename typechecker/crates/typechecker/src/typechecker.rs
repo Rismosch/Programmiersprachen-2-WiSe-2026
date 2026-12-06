@@ -103,7 +103,7 @@ impl std::fmt::Display for Type {
             Self::Unit => write!(f, "unit"),
             Self::Function(lhs, rhs) => {
                 write!(f, "({} -> {})", lhs, rhs)
-            },
+            }
             Self::Placeholder(id) => write!(f, "?{}", id),
         }
     }
@@ -231,13 +231,17 @@ impl Term {
             Self::Sequence { t1, t2 } => {
                 t1.check_type(Type::Unit, gamma.clone())?;
                 t2.infer_type(gamma)
-            },
+            }
             Self::LetBinding { x, t1, t2 } => todo!(),
         }
     } // END infer_type
 
     /// assume bidirectional typing and check the type of `self`
-    pub fn check_type(&self, expected: Type, gamma: HashMap<String, Type>) -> Result<(), TypeError> {
+    pub fn check_type(
+        &self,
+        expected: Type,
+        gamma: HashMap<String, Type>,
+    ) -> Result<(), TypeError> {
         match self {
             Self::Variable(x) => match gamma.get(x) {
                 Some(T) => {
@@ -261,7 +265,7 @@ impl Term {
             Self::Sequence { t1, t2 } => {
                 t1.check_type(Type::Unit, gamma.clone())?;
                 t2.check_type(expected, gamma)
-            },
+            }
             Self::LetBinding { x, t1, t2 } => todo!(),
         }
     } // END check_type
