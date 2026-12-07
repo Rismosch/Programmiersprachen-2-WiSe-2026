@@ -9,7 +9,7 @@ fn main() {
     eprintln!();
     eprintln!("let bindings extension:");
     derive(
-        [("y", Type::identity_fun(Type::Unit)), ("z", Type::Unit)],
+        [("y", Type::funi(Type::Unit)), ("z", Type::Unit)],
         Term::letb(
             "x",
             Term::var("y"),
@@ -19,20 +19,68 @@ fn main() {
 
     // bidirectional typing
     eprintln!();
-    eprintln!("bidirectional typing:");
+    eprintln!("bidirectional typing");
 
-    infer([("x", Type::identity_fun(Type::Unit))], Term::var("x"));
+    eprintln!();
+    eprintln!("variables:");
+    infer([("x", Type::funi(Type::Unit))], Term::var("x"));
     check(
-        [("x", Type::identity_fun(Type::Unit))],
+        [("x", Type::funi(Type::Unit))],
         Term::var("x"),
-        Type::identity_fun(Type::Unit),
+        Type::funi(Type::Unit),
     );
 
     infer([], Term::var("x"));
+    check([("x", Type::Unit)], Term::var("x"), Type::funi(Type::Unit));
+
+    eprintln!();
+    eprintln!("abstraction:");
+    infer([("y", Type::Unit)], Term::abs("x", None, Term::var("y")));
+    infer(
+        [("y", Type::Unit)],
+        Term::abs("x", Some(Type::Unit), Term::var("y")),
+    );
     check(
-        [("x", Type::Unit)],
-        Term::var("x"),
-        Type::identity_fun(Type::Unit),
+        [("y", Type::Unit)],
+        Term::abs("x", None, Term::var("y")),
+        Type::funi(Type::Unit),
+    );
+    check(
+        [("y", Type::Unit)],
+        Term::abs("x", Some(Type::funi(Type::Unit)), Term::var("y")),
+        Type::funi(Type::Unit),
+    );
+
+    eprintln!();
+    eprintln!("application:");
+    infer(
+        [("x", Type::funi(Type::Unit)), ("y", Type::Unit)],
+        Term::app(Term::var("x"), Term::var("y")),
+    );
+    check(
+        [("x", Type::funi(Type::Unit)), ("y", Type::Unit)],
+        Term::app(Term::var("x"), Term::var("y")),
+        Type::Unit,
+    );
+
+    eprintln!();
+    eprintln!("let bindings:");
+    infer(
+        [("y", Type::funi(Type::Unit)), ("z", Type::Unit)],
+        Term::letb(
+            "x",
+            Term::var("y"),
+            Term::app(Term::var("x"), Term::var("z")),
+        ),
+    );
+    check(
+        [("y", Type::funi(Type::Unit)), ("z", Type::Unit)],
+        Term::letb(
+            "x",
+            Term::var("y"),
+            Term::app(Term::var("x"), Term::var("z")),
+        ),
+        Type::Unit,
     );
 }
 
@@ -66,7 +114,7 @@ fn check<'a>(gamma: impl AsRef<[(&'a str, Type)]>, t: Term, expected: Type) {
 
     eprintln!("{} <= {}", formatted_term, expected,);
 
-    match t.check_type(expected.clone(), gamma) {
+    match t.check_type(gamma, expected.clone()) {
         Ok(()) => eprintln!("ok"),
         Err(error) => eprintln!("ERROR {}", error),
     }
