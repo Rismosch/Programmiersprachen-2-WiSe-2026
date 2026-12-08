@@ -1,0 +1,185 @@
+\documentclass[13pt, a4paper]{article}
+
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{amsthm}
+\usepackage{bussproofs}
+\usepackage{fancyhdr}
+\usepackage[margin=3cm]{geometry}
+\usepackage{hyperref}
+\usepackage{mathpartir}
+\usepackage{stmaryrd}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{proposition}{Proposition}
+
+\pagestyle{fancy}
+\fancyhf{} % Clear all header and footer fields
+
+% Header: left, center, right
+\fancyhead[L]{Programming Languages 2}
+\fancyhead[C]{Homework 08}
+\fancyhead[R]{\today}
+\fancyfoot[C]{\thepage}
+
+\begin{document}
+
+Simon Sutoris 7542170
+
+%===============================================================================
+\section*{1 References}
+%===============================================================================
+
+\begin{itemize}
+
+\item %-------------------------------------------------------------------------
+Type derivation tree:
+
+\begin{prooftree}
+  \AxiomC{\texttt{$\vdash$ unit:Unit}}
+  \UnaryInfC{\texttt{$\vdash$ ref(unit):Ref(Unit)}}
+  \AxiomC{\texttt{x:Ref(Unit) $\in$ x:Ref(Unit)}}
+  \UnaryInfC{\texttt{x:Ref(Unit) $\vdash$ x:Ref(Unit)}}
+  \UnaryInfC{\texttt{x:Ref(Unit) $\vdash$ !x:Unit}}
+  \BinaryInfC{\texttt{$\vdash$ let x=ref(unit) in !x : Unit}}
+\end{prooftree}
+
+Evaluation:
+
+\[
+\begin{array}{cll}
+& \texttt{let x=ref(unit) in !x} & \mid  \\
+\to & \texttt{let x=l in !x} & \mid \texttt{l $\mapsto$ unit} \\
+\to & \texttt{!l} & \mid \texttt{l $\mapsto$ unit} \\
+\to & \texttt{unit} & \mid \texttt{l $\mapsto$ unit} \\
+\end{array}
+\]
+
+\item %-------------------------------------------------------------------------
+
+Type derivation tree:
+
+\begin{prooftree}
+  \AxiomC{\texttt{x:Ref(Nat) $\in$ x:Ref(Nat)}}
+  \UnaryInfC{\texttt{x:Ref(Nat) $\vdash$ x:Ref(Nat)}}
+  \AxiomC{\texttt{x:Ref(Nat) $\vdash$ 6:Nat}}
+  \BinaryInfC{\texttt{x:Ref(Nat) $\vdash$ x:=6:Unit}}
+  \AxiomC{\texttt{x:Ref(Nat) $\in$ x:Ref(Nat)}}
+  \UnaryInfC{\texttt{x:Ref(Nat) $\vdash$ x:Ref(Nat)}}
+  \UnaryInfC{\texttt{x:Ref(Nat) $\vdash$ !x:Nat}}
+  \BinaryInfC{\texttt{x:Ref(Nat) $\vdash$ x:=6; !x : Nat}}
+  \UnaryInfC{(continued from below...)}
+\end{prooftree}
+
+\begin{prooftree}
+  \AxiomC{\texttt{$\vdash$ 5:Nat}}
+  \UnaryInfC{\texttt{$\vdash$ ref(5):Ref(Nat)}}
+  \AxiomC{(continued above...)}
+  \BinaryInfC{\texttt{$\vdash$ let x=ref(5) in x:=6; !x : Nat}}
+\end{prooftree}
+
+Evaluation:
+
+\[
+\begin{array}{cll}
+& \texttt{let x = ref(5) in x := 6; !x} & \mid \\
+\to & \texttt{let x = l in x := 6; !x} & \mid l \mapsto 5 \\
+\to & \texttt{l := 6; !l} & \mid l \mapsto 5 \\
+\to & \texttt{unit; !l} & \mid l \mapsto 6 \\
+\to & \texttt{!l} & \mid l \mapsto 6 \\
+\to & \texttt{6} & \mid l \mapsto 6 \\
+\end{array}
+\]
+
+\item %-------------------------------------------------------------------------
+Type derivation tree:
+
+\begin{prooftree}
+  \AxiomC{\texttt{f:Nat$\to$Nat $\in$ f:Nat$\to$Nat, y:Ref(Nat)}}
+  \UnaryInfC{\texttt{f:Nat$\to$Nat, y:Ref(Nat) $\vdash$ f:Nat$\to$Nat}}
+  \AxiomC{\texttt{y:Ref(Nat) $\in$ f:Nat$\to$Nat, y:Ref(Nat)}}
+  \UnaryInfC{\texttt{f:Nat$\to$Nat, y:Ref(Nat) $\vdash$ y:Ref(Nat)}}
+  \UnaryInfC{\texttt{f:Nat$\to$Nat, y:Ref(Nat) $\vdash$ !y:Nat}}
+  \BinaryInfC{\texttt{f:Nat$\to$Nat, y:Ref(Nat) $\vdash$ f(!y):Nat}}
+  \UnaryInfC{continue D}
+\end{prooftree}
+
+\begin{prooftree}
+  \AxiomC{continue D}
+  \AxiomC{\texttt{y:Ref(Nat) $\in$ f:Nat$\to$Nat, y:Ref(Nat)y}}
+  \UnaryInfC{\texttt{f:Nat$\to$Nat, y:Ref(Nat) $\vdash$ y:Ref(Nat)}}
+  \UnaryInfC{\texttt{f:Nat$\to$Nat, y:Ref(Nat) $\vdash$ !y:Nat}}
+  \BinaryInfC{\texttt{f:Nat$\to$Nat, y:Ref(Nat) $\vdash$ y:=f(!y); !y : Nat}}
+  \UnaryInfC{continue C}
+\end{prooftree}
+
+\begin{prooftree}
+  \AxiomC{\texttt{f:Nat$\to$Nat $\in$ f:Nat$\to$Nat, y:Ref(Nat)}}
+  \UnaryInfC{\texttt{f:Nat$\to$Nat, y:Ref(Nat) $\vdash$ f:Nat$\to$Nat}}
+  \AxiomC{\texttt{y:Ref(Nat) $\in$ f:Nat$\to$Nat, y:Ref(Nat)}}
+  \UnaryInfC{\texttt{f:Nat$\to$Nat, y:Ref(Nat) $\vdash$ y:Ref(Nat)}}
+  \UnaryInfC{\texttt{f:Nat$\to$Nat, y:Ref(Nat) $\vdash$ !y:Nat}}
+  \BinaryInfC{\texttt{f:Nat$\to$Nat, y:Ref(Nat) $\vdash$ f(!y):Nat}}
+  \UnaryInfC{continue B}
+\end{prooftree}
+
+\begin{prooftree}
+  \AxiomC{\texttt{y:Ref(Nat) $\in$ f:Nat$\to$Nat, y:Ref(Nat)}}
+  \UnaryInfC{\texttt{f:Nat$\to$Nat, y:Ref(Nat) $\vdash$ y:Ref(Nat)}}
+  \AxiomC{continue B}
+  \BinaryInfC{\texttt{f:Nat$\to$Nat, y:Ref(Nat) $\vdash$ y:=f(!y):Unit}}
+  \AxiomC{continue C}
+  \BinaryInfC{\texttt{f:Nat$\to$Nat, y:Ref(Nat) $\vdash$ y:=f(!y); y:=f(!y); !y : Nat}}
+  \UnaryInfC{continue A}
+\end{prooftree}
+
+\begin{prooftree}
+  \AxiomC{\texttt{x:Nat $\in$ x:Nat}}
+  \UnaryInfC{\texttt{x:Nat $\vdash$ x:Nat}}
+  \UnaryInfC{\texttt{x:Nat $\vdash$ succ(x):Nat}}
+  \UnaryInfC{\texttt{$\vdash$ $\lambda$x:Nat.succ(x):Nat$\to$Nat}}
+  \AxiomC{\texttt{f:Nat$\to$Nat $\vdash$ 1:Nat}}
+  \UnaryInfC{\texttt{f:Nat$\to$Nat $\vdash$ ref(1):Ref(Nat)}}
+  \AxiomC{continue A}
+  \BinaryInfC{\texttt{f:Nat$\to$Nat $\vdash$ let y=ref(1) in y:=f(!y); y:=f(!y); !y : Nat}}
+  \BinaryInfC{\texttt{$\vdash$ let f=$\lambda$x:Nat.succ(x) in let y=ref(1) in y:=f(!y); y:=f(!y); !y : Nat}}
+\end{prooftree}
+
+Evaluation:
+
+\[
+\begin{array}{cll}
+& \texttt{let f=$\lambda$x.succ(x) in let y=ref(1) in y:=f(!y); y:=f(!y); !y} & \mid \\
+\to & \texttt{let y=ref(1) in y:=$\lambda$x.succ(x)(!y); y:=$\lambda$x.succ(x)(!y); !y} & \mid  \\
+\to & \texttt{let y=l in y:=$\lambda$x.succ(x)(!y); y:=$\lambda$x.succ(x)(!y); !y} & \mid  l\mapsto1\\
+\to & \texttt{l:=$\lambda$x.succ(x)(!l); l:=$\lambda$x.succ(x)(!l); !l} & \mid  l\mapsto1\\
+\to & \texttt{l:=$\lambda$x.succ(x)(1); l:=$\lambda$x.succ(x)(!l); !l} & \mid  l\mapsto1\\
+\to & \texttt{l:=succ(1); l:=$\lambda$x.succ(x)(!l); !l} & \mid  l\mapsto1\\
+\to & \texttt{l:=2; l:=$\lambda$x.succ(x)(!l); !l} & \mid  l\mapsto1\\
+\to & \texttt{unit; l:=$\lambda$x.succ(x)(!l); !l} & \mid  l\mapsto2\\
+\to & \texttt{l:=$\lambda$x.succ(x)(!l); !l} & \mid  l\mapsto2\\
+\to & \texttt{l:=$\lambda$x.succ(x)(2); !l} & \mid  l\mapsto2\\
+\to & \texttt{l:=succ(2); !l} & \mid  l\mapsto2\\
+\to & \texttt{l:=3; !l} & \mid  l\mapsto2\\
+\to & \texttt{unit; !l} & \mid  l\mapsto3\\
+\to & \texttt{!l} & \mid  l\mapsto3\\
+\to & \texttt{3} & \mid  l\mapsto3\\
+\end{array}
+\]
+
+\end{itemize}
+
+%===============================================================================
+\section*{2 Contraint-Based Typing}
+%===============================================================================
+
+TODO
+
+%===============================================================================
+\section*{3 TAPL}
+%===============================================================================
+
+No questions.
+
+\end{document}

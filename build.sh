@@ -2,6 +2,6 @@
 set -euo pipefail
 
 # run twice to resolve references
-ASSIGNMENT="solution07.tex"
+ASSIGNMENT="solution08.tex"
 pdflatex -interaction=nonstopmode -shell-escape $ASSIGNMENT
 pdflatex -interaction=nonstopmode -shell-escape $ASSIGNMENT
