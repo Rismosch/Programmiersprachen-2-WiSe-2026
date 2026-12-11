@@ -25,13 +25,16 @@ mod Harness {
     use typechecker::Term;
     use typechecker::Type;
     use typechecker::util;
+    use typechecker::BidirectionalTyping;
+    use typechecker::ConstraintBasedTyping;
 
     #[allow(dead_code)]
     pub fn infer<'a>(gamma: impl AsRef<[(&'a str, Type)]>, t: Term) {
         let gamma = util::to_map(gamma);
         let formatted_term = util::format_term(&gamma, &t);
-
-        let T_string = match t.infer_type(gamma) {
+        
+        let result = BidirectionalTyping::infer(t, gamma);
+        let T_string = match result {
             Ok(T) => format!("{}", T),
             Err(error) => format!("[ERROR {}]", error),
         };
@@ -46,7 +49,8 @@ mod Harness {
 
         eprintln!("{} <= {}", formatted_term, expected,);
 
-        match t.check_type(gamma, expected.clone()) {
+        let result = BidirectionalTyping::check(t, gamma, expected);
+        match result {
             Ok(()) => eprintln!("ok"),
             Err(error) => eprintln!("ERROR {}", error),
         }
@@ -57,7 +61,8 @@ mod Harness {
         let gamma = util::to_map(gamma);
         let formatted_term = util::format_term(&gamma, &t);
 
-        let T_string = match t.infer_type_constraint_based(gamma) {
+        let result = ConstraintBasedTyping::infer(t, gamma);
+        let T_string = match result {
             Ok(T) => format!("{}", T),
             Err(error) => format!("[ERROR {}]", error),
         };

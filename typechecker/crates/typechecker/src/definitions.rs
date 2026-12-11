@@ -113,3 +113,9 @@ impl std::fmt::Display for Term {
         }
     }
 }
+
+impl AsRef<Term> for Term {
+    fn as_ref(&self) -> &Term {
+        self
+    }
+}

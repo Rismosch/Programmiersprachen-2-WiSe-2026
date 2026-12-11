@@ -1,1 +1,1 @@
-pub mod typechecker;
+pub mod bidirectional_typing;
