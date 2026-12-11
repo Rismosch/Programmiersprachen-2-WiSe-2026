@@ -22,17 +22,17 @@ fn main() {
 }
 
 mod Harness {
+    use typechecker::BidirectionalTyping;
+    use typechecker::ConstraintBasedTyping;
     use typechecker::Term;
     use typechecker::Type;
     use typechecker::util;
-    use typechecker::BidirectionalTyping;
-    use typechecker::ConstraintBasedTyping;
 
     #[allow(dead_code)]
     pub fn infer<'a>(gamma: impl AsRef<[(&'a str, Type)]>, t: Term) {
         let gamma = util::to_map(gamma);
         let formatted_term = util::format_term(&gamma, &t);
-        
+
         let result = BidirectionalTyping::infer(t, gamma);
         let T_string = match result {
             Ok(T) => format!("{}", T),

@@ -11,8 +11,11 @@ use crate::util;
 pub struct BidirectionalTyping;
 
 impl BidirectionalTyping {
-    /// assume bidirectional typing and infer the type of `self`
-    pub fn infer(term: impl AsRef<Term>, mut gamma: HashMap<String, Type>) -> Result<Type, TypeError> {
+    /// assume bidirectional typing and infer the type of term
+    pub fn infer(
+        term: impl AsRef<Term>,
+        mut gamma: HashMap<String, Type>,
+    ) -> Result<Type, TypeError> {
         match term.as_ref() {
             Term::Unit => Ok(Type::Unit),
             Term::Variable(x) => match gamma.get(x) {
@@ -56,7 +59,7 @@ impl BidirectionalTyping {
         }
     } // END infer
 
-    /// assume bidirectional typing and check the type of `self`
+    /// assume bidirectional typing and check the type of self
     pub fn check(
         term: impl AsRef<Term>,
         mut gamma: HashMap<String, Type>,
@@ -123,5 +126,5 @@ impl BidirectionalTyping {
                 Self::check(t2, gamma, expected)
             }
         }
-    } // END check_type
+    } // END check
 }

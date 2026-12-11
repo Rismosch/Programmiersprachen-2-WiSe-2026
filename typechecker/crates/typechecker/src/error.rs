@@ -13,11 +13,11 @@ pub struct TypeError {
 impl std::fmt::Display for TypeError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         let verb = match self.kind {
-            TypeErrorKind::Infer => "infer",
-            TypeErrorKind::Check => "check",
+            TypeErrorKind::Infer => "infer type",
+            TypeErrorKind::Check => "check type",
         };
 
-        write!(f, "failed to {} type: {}", verb, self.message)
+        write!(f, "failed to {}: {}", verb, self.message)
     }
 }
 

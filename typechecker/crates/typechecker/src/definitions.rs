@@ -83,6 +83,19 @@ impl Term {
 //==============================================================================
 // trait impls
 //==============================================================================
+
+impl AsRef<Type> for Type {
+    fn as_ref(&self) -> &Type {
+        self
+    }
+}
+
+impl AsRef<Term> for Term {
+    fn as_ref(&self) -> &Term {
+        self
+    }
+}
+
 impl std::fmt::Display for Type {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
@@ -111,11 +124,5 @@ impl std::fmt::Display for Term {
             Self::Sequence { t1, t2 } => write!(f, "({}; {})", t1, t2),
             Self::LetBinding { x, t1, t2 } => write!(f, "let {}={} in {}", x, t1, t2),
         }
-    }
-}
-
-impl AsRef<Term> for Term {
-    fn as_ref(&self) -> &Term {
-        self
     }
 }
