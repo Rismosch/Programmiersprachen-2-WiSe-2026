@@ -2,9 +2,9 @@
 
 use std::collections::HashMap;
 
-use crate::error::TypeError;
-use crate::typechecker::Term;
-use crate::typechecker::Type;
+use crate::Term;
+use crate::Type;
+use crate::TypeError;
 
 pub fn to_map<'a>(gamma: impl AsRef<[(&'a str, Type)]>) -> HashMap<String, Type> {
     gamma

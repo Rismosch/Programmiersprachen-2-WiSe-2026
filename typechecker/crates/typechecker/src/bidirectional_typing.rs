@@ -2,121 +2,16 @@
 
 use std::collections::HashMap;
 
+use crate::Term;
+use crate::Type;
 use crate::TypeError;
 use crate::util;
 
-//==============================================================================
-// definitions
-//==============================================================================
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Type {
-    Unit,
-    Function(Box<Type>, Box<Type>),
-}
-
-impl Type {
-    pub fn fun(T1: Type, T2: Type) -> Self {
-        Self::Function(Box::new(T1), Box::new(T2))
-    }
-
-    pub fn funi(T: Type) -> Self {
-        Self::fun(T.clone(), T)
-    }
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Term {
-    Variable(String),
-    Abstraction {
-        x: String,
-        T: Option<Type>,
-        t: Box<Term>,
-    },
-    Application {
-        t1: Box<Term>,
-        t2: Box<Term>,
-    },
-    Sequence {
-        t1: Box<Term>,
-        t2: Box<Term>,
-    },
-    LetBinding {
-        x: String,
-        t1: Box<Term>,
-        t2: Box<Term>,
-    },
-}
-
-impl Term {
-    pub fn var(x: impl AsRef<str>) -> Self {
-        Self::Variable(x.as_ref().to_string())
-    }
-
-    pub fn abs(x: impl AsRef<str>, T: Option<Type>, t: Term) -> Self {
-        Self::Abstraction {
-            x: x.as_ref().to_string(),
-            T,
-            t: Box::new(t),
-        }
-    }
-
-    pub fn app(t1: Term, t2: Term) -> Self {
-        Self::Application {
-            t1: Box::new(t1),
-            t2: Box::new(t2),
-        }
-    }
-
-    pub fn seq(t1: Term, t2: Term) -> Self {
-        Self::Sequence {
-            t1: Box::new(t1),
-            t2: Box::new(t2),
-        }
-    }
-
-    pub fn letb(x: impl AsRef<str>, t1: Term, t2: Term) -> Self {
-        Self::LetBinding {
-            x: x.as_ref().to_string(),
-            t1: Box::new(t1),
-            t2: Box::new(t2),
-        }
-    }
-}
-
-//==============================================================================
-// trait impls
-//==============================================================================
-impl std::fmt::Display for Type {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::Unit => write!(f, "unit"),
-            Self::Function(lhs, rhs) => {
-                write!(f, "({} -> {})", lhs, rhs)
-            }
-        }
-    }
-}
-
-impl std::fmt::Display for Term {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::Variable(x) => write!(f, "{}", x),
-            Self::Abstraction { x, T: Some(T), t } => write!(f, "(λ{} : {}.{})", x, T, t),
-            Self::Abstraction { x, T: None, t } => write!(f, "(λ{}.{})", x, t),
-            Self::Application { t1, t2 } => write!(f, "({} {})", t1, t2),
-            Self::Sequence { t1, t2 } => write!(f, "({}; {})", t1, t2),
-            Self::LetBinding { x, t1, t2 } => write!(f, "let {}={} in {}", x, t1, t2),
-        }
-    }
-}
-
-//==============================================================================
-// implementation
-//==============================================================================
 impl Term {
     /// assume bidirectional typing and infer the type of `self`
     pub fn infer_type(&self, mut gamma: HashMap<String, Type>) -> Result<Type, TypeError> {
         match self {
+            Self::Unit => Ok(Type::Unit),
             Self::Variable(x) => match gamma.get(x) {
                 Some(T) => Ok(T.clone()),
                 None => TypeError::infer(format!("variable `{}` not found in context", x,)),
@@ -165,6 +60,18 @@ impl Term {
         expected: Type,
     ) -> Result<(), TypeError> {
         match self {
+            Self::Unit => {
+                if expected == Type::Unit {
+                    Ok(())
+                } else {
+                    TypeError::check(format!(
+                        "expected term `{}` to be of type `{}` but was `{}`",
+                        self,
+                        Type::Unit,
+                        expected,
+                    ))
+                }
+            }
             Self::Variable(x) => match gamma.get(x) {
                 Some(T) => {
                     if *T == expected {
