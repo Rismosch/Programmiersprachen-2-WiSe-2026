@@ -5,18 +5,6 @@ use typechecker::Type;
 use typechecker::util;
 
 fn main() {
-    // let bindings extension
-    eprintln!();
-    eprintln!("let bindings extension:");
-    derive(
-        [("y", Type::funi(Type::Unit)), ("z", Type::Unit)],
-        Term::letb(
-            "x",
-            Term::var("y"),
-            Term::app(Term::var("x"), Term::var("z")),
-        ),
-    );
-
     // bidirectional typing
     eprintln!();
     eprintln!("bidirectional typing");
@@ -82,18 +70,6 @@ fn main() {
         ),
         Type::Unit,
     );
-}
-
-fn derive<'a>(gamma: impl AsRef<[(&'a str, Type)]>, t: Term) {
-    let gamma = util::to_map(gamma);
-    let formatted_term = util::format_term(&gamma, &t);
-
-    let T_string = match t.derive_type(gamma) {
-        Ok(T) => format!("{}", T),
-        Err(error) => format!("[ERROR {}]", error),
-    };
-
-    eprintln!("{} : {}", formatted_term, T_string,);
 }
 
 fn infer<'a>(gamma: impl AsRef<[(&'a str, Type)]>, t: Term) {

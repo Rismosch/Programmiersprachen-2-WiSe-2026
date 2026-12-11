@@ -114,73 +114,6 @@ impl std::fmt::Display for Term {
 // implementation
 //==============================================================================
 impl Term {
-    /// assume `self` to be well typed and derive its type
-    pub fn derive_type(&self, mut gamma: HashMap<String, Type>) -> Result<Type, TypeError> {
-        match self {
-            Self::Variable(variable) => match gamma.get(variable) {
-                Some(variable_type) => Ok(variable_type.clone()),
-                None => TypeError::derive(format!(
-                    "expected variable `{}` to be found in context, but was missing",
-                    variable,
-                )),
-            },
-            Self::Abstraction { x, T, t } => {
-                let Some(T) = T else {
-                    return TypeError::derive(format!(
-                        "expected variable `{}` to have have an assigned type",
-                        x,
-                    ));
-                };
-
-                util::gamma_add(&mut gamma, x, T.clone(), TypeError::derive)?;
-                let type_in = Box::new(T.clone());
-                let type_out = Box::new(t.derive_type(gamma)?);
-                Ok(Type::Function(type_in, type_out))
-            }
-            Self::Application { t1, t2 } => {
-                let T1 = t1.derive_type(gamma.clone())?;
-                let T2 = t2.derive_type(gamma.clone())?;
-
-                let Type::Function(type_in, type_out) = T1 else {
-                    return TypeError::derive(format!(
-                        "expected term `{}` to be a function type but was `{}`",
-                        t1, T1,
-                    ));
-                };
-
-                if *type_in != T2 {
-                    return TypeError::derive(format!(
-                        "expected term `{}` to be of type `{}` but was `{}`",
-                        t2, type_in, T2,
-                    ));
-                }
-
-                Ok(*type_out)
-            }
-            Self::Sequence { t1, t2 } => {
-                let T1 = t1.derive_type(gamma.clone())?;
-                let T2 = t2.derive_type(gamma.clone())?;
-
-                if T1 != Type::Unit {
-                    return TypeError::derive(format!(
-                        "expected term `{}` to be of type `{}` but was `{}`",
-                        t1,
-                        Type::Unit,
-                        T1,
-                    ));
-                }
-
-                Ok(T2)
-            }
-            Self::LetBinding { x, t1, t2 } => {
-                let T1 = t1.derive_type(gamma.clone())?;
-                util::gamma_add(&mut gamma, x, T1.clone(), TypeError::derive)?;
-                let T2 = t2.derive_type(gamma.clone())?;
-                Ok(T2)
-            }
-        }
-    } // END derive_type
-
     /// assume bidirectional typing and infer the type of `self`
     pub fn infer_type(&self, mut gamma: HashMap<String, Type>) -> Result<Type, TypeError> {
         match self {
@@ -262,11 +195,11 @@ impl Term {
                     ));
                 }
 
-                util::gamma_add(&mut gamma, x, *T1, TypeError::derive)?;
+                util::gamma_add(&mut gamma, x, *T1, TypeError::infer)?;
                 t.check_type(gamma, *T2)
             }
             Self::Application { t1, t2 } => {
-                let T11 = t2.derive_type(gamma.clone())?;
+                let T11 = t2.infer_type(gamma.clone())?;
                 let T12 = expected;
                 t1.check_type(gamma, Type::fun(T11, T12))
             }

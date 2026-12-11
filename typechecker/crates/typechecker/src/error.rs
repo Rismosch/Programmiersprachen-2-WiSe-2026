@@ -1,6 +1,5 @@
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TypeErrorKind {
-    Derive,
     Infer,
     Check,
 }
@@ -14,7 +13,6 @@ pub struct TypeError {
 impl std::fmt::Display for TypeError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         let verb = match self.kind {
-            TypeErrorKind::Derive => "derive",
             TypeErrorKind::Infer => "infer",
             TypeErrorKind::Check => "check",
         };
@@ -31,10 +29,6 @@ impl TypeError {
             kind,
             message: message.as_ref().to_string(),
         })
-    }
-
-    pub fn derive<T>(message: impl AsRef<str>) -> Result<T, Self> {
-        Self::new(TypeErrorKind::Derive, message)
     }
 
     pub fn infer<T>(message: impl AsRef<str>) -> Result<T, Self> {
