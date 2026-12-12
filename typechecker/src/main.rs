@@ -6,8 +6,10 @@ use typechecker::Type;
 fn main() {
     // bidirectional typing
     eprintln!();
-    eprintln!("constraint-based typing:");
+    eprintln!("constraint-based typing (homework 7)");
 
+    eprintln!();
+    eprintln!("TAPL with Unit type:");
     Harness::infer_constraint_based(
         [],
         Term::app(
@@ -41,6 +43,45 @@ fn main() {
                 Term::abs("x", None, Term::app(Term::var("f"), Term::Unit)),
             ),
             Term::abs("y", Some(Type::funi(Type::Unit)), Term::var("y")),
+        ),
+    );
+
+    // sequence
+    eprintln!();
+    eprintln!("sequence extension:");
+
+    Harness::infer_constraint_based(
+        [],
+        Term::seq(Term::Unit, Term::abs("x", None, Term::var("x"))),
+    );
+
+    Harness::infer_constraint_based(
+        [],
+        Term::seq(Term::abs("x", None, Term::var("x")), Term::Unit),
+    );
+
+    // let binding
+    eprintln!();
+    eprintln!("let binding extension:");
+
+    Harness::infer_constraint_based(
+        [],
+        Term::letb(
+            "x",
+            Term::Unit,
+            Term::app(Term::abs("y", None, Term::var("y")), Term::var("x")),
+        ),
+    );
+
+    Harness::infer_constraint_based(
+        [],
+        Term::letb(
+            "x",
+            Term::Unit,
+            Term::app(
+                Term::abs("y", Some(Type::funi(Type::Unit)), Term::var("y")),
+                Term::var("x"),
+            ),
         ),
     );
 }

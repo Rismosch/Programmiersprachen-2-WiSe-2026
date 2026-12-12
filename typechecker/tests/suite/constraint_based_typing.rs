@@ -1,3 +1,5 @@
+#![allow(non_snake_case)]
+
 use typechecker::ConstraintBasedTyping;
 use typechecker::Term;
 use typechecker::Type;
@@ -52,5 +54,59 @@ fn should_fail_on_ill_formed_term() {
     );
     let error = ConstraintBasedTyping::infer(term, gamma).unwrap_err();
     assert_eq!(error.kind, TypeErrorKind::Infer);
+}
 
+#[test]
+fn should_infer_sequence() {
+    let gamma = util::to_map([]);
+    let term = Term::seq(Term::Unit, Term::abs("x", None, Term::var("x")));
+    let inferred = ConstraintBasedTyping::infer(term, gamma).unwrap();
+    let Type::Function(T1, T2) = inferred else {
+        panic!();
+    };
+
+    let Type::UnificationVariable(i) = *T1 else {
+        panic!();
+    };
+
+    let Type::UnificationVariable(j) = *T2 else {
+        panic!();
+    };
+
+    assert_eq!(i, j);
+}
+
+#[test]
+fn should_not_infer_ill_formed_sequence() {
+    let gamma = util::to_map([]);
+    let term = Term::seq(Term::abs("x", None, Term::var("x")), Term::Unit);
+    let error = ConstraintBasedTyping::infer(term, gamma).unwrap_err();
+    assert_eq!(error.kind, TypeErrorKind::Infer);
+}
+
+#[test]
+fn should_infer_let_binding() {
+    let gamma = util::to_map([]);
+    let term = Term::letb(
+        "x",
+        Term::Unit,
+        Term::app(Term::abs("y", None, Term::var("y")), Term::var("x")),
+    );
+    let inferred = ConstraintBasedTyping::infer(term, gamma).unwrap();
+    assert_eq!(inferred, Type::Unit);
+}
+
+#[test]
+fn should_not_infer_ill_formed_let_binding() {
+    let gamma = util::to_map([]);
+    let term = Term::letb(
+        "x",
+        Term::Unit,
+        Term::app(
+            Term::abs("y", Some(Type::funi(Type::Unit)), Term::var("y")),
+            Term::var("x"),
+        ),
+    );
+    let error = ConstraintBasedTyping::infer(term, gamma).unwrap_err();
+    assert_eq!(error.kind, TypeErrorKind::Infer);
 }

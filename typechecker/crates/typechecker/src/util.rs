@@ -57,7 +57,7 @@ pub fn unification_variables(T: &Type) -> Vec<&Type> {
             let mut v2 = unification_variables(T2);
             v1.append(&mut v2);
             v1
-        },
+        }
         Type::UnificationVariable(_id) => vec![T],
     }
 }
@@ -70,7 +70,7 @@ pub fn unification_variables_mut(T: &mut Type) -> Vec<&mut Type> {
             let mut v2 = unification_variables_mut(T2);
             v1.append(&mut v2);
             v1
-        },
+        }
         Type::UnificationVariable(_id) => vec![T],
     }
 }

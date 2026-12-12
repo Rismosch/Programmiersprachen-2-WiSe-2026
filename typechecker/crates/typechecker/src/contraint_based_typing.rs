@@ -52,11 +52,15 @@ impl ConstraintBasedTyping {
                 Some(T) => Ok((T.clone(), vec![])),
                 None => TypeError::infer(format!("variable `{}` not found in context", x,)),
             },
-            Term::Abstraction { x, T: variable_type, t } => {
+            Term::Abstraction {
+                x,
+                T: variable_type,
+                t,
+            } => {
                 let i = self.fresh_unification_variable();
                 util::gamma_add(&mut gamma, x, i.clone(), TypeError::infer)?;
 
-                let (T, mut C) = Self::get_constraints(self, t, gamma)?;
+                let (T, mut C) = self.get_constraints(t, gamma)?;
 
                 // if the programmer gave us a variable type, add constraint
                 if let Some(T) = variable_type {
@@ -68,8 +72,8 @@ impl ConstraintBasedTyping {
             Term::Application { t1, t2 } => {
                 let i = self.fresh_unification_variable();
 
-                let (T1, C1) = Self::get_constraints(self, t1, gamma.clone())?;
-                let (T2, mut C2) = Self::get_constraints(self, t2, gamma.clone())?;
+                let (T1, C1) = self.get_constraints(t1, gamma.clone())?;
+                let (T2, mut C2) = self.get_constraints(t2, gamma.clone())?;
 
                 let mut C = C1;
                 C.append(&mut C2);
@@ -77,15 +81,28 @@ impl ConstraintBasedTyping {
 
                 Ok((i, C))
             }
-            Term::Sequence { t1, t2 } => todo!(),
-            Term::LetBinding { x, t1, t2 } => todo!(),
+            Term::Sequence { t1, t2 } => {
+                let (T1, C1) = self.get_constraints(t1, gamma.clone())?;
+                let (T2, mut C2) = self.get_constraints(t2, gamma.clone())?;
+
+                let mut C = C1;
+                C.append(&mut C2);
+                C.push((T1, Type::Unit));
+
+                Ok((T2, C))
+            }
+            Term::LetBinding { x, t1, t2 } => {
+                let (T1, C1) = self.get_constraints(t1, gamma.clone())?;
+                util::gamma_add(&mut gamma, x, T1, TypeError::infer)?;
+                let (T2, mut C2) = self.get_constraints(t2, gamma)?;
+
+                let mut C = C1;
+                C.append(&mut C2);
+
+                Ok((T2, C))
+            }
         }
     } // END get_constraints
-
-    pub fn fresh_unification_variable(&mut self) -> Type {
-        self.counter += 1;
-        Type::UnificationVariable(self.counter)
-    }
 
     pub fn unify(C: ConstraintCollection) -> Result<Substitution, TypeError> {
         let mut substitution = vec![];
@@ -100,16 +117,15 @@ impl ConstraintBasedTyping {
                     C.push_back((*S1, *T1));
                     C.push_back((*S2, *T2));
                     continue;
-                },
-                (lhs, rhs) => return TypeError::infer(format!(
-                    "cant unify constraint `{} == {}`",
-                    lhs, rhs,
-                )),
+                }
+                (lhs, rhs) => {
+                    return TypeError::infer(format!("cant unify constraint `{} == {}`", lhs, rhs,));
+                }
             };
 
             // resize substitution
             substitution.reserve(i);
-            while i + 1> substitution.len() {
+            while i + 1 > substitution.len() {
                 let s = Type::UnificationVariable(substitution.len());
                 substitution.push(s);
             }
@@ -129,6 +145,11 @@ impl ConstraintBasedTyping {
         }
 
         Ok(substitution)
+    } // END unify
+
+    pub fn fresh_unification_variable(&mut self) -> Type {
+        self.counter += 1;
+        Type::UnificationVariable(self.counter)
     }
 
     pub fn substitute(T: &mut Type, from: &Type, to: &Type) {
