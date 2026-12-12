@@ -1,6 +1,7 @@
 #![allow(non_snake_case)]
 
 use std::collections::HashMap;
+use std::collections::VecDeque;
 
 use crate::Term;
 use crate::Type;
@@ -18,6 +19,9 @@ pub struct ConstraintBasedTyping {
 /// each entry implies the constraint `entry.0 == entry.1`
 pub type ConstraintCollection = Vec<(Type, Type)>;
 
+/// entry at index `i` implies a substitution `?i -> Substitution[i]`
+pub type Substitution = Vec<Type>;
+
 //==============================================================================
 // implementation
 //==============================================================================
@@ -28,12 +32,15 @@ impl ConstraintBasedTyping {
         let mut solver = Self::default();
         let (T, C) = solver.get_constraints(term, gamma)?;
 
-        println!("{} constraints:", C.len());
-        for (T1, T2) in C.iter() {
-            println!("- {} = {}", T1, T2);
-        }
+        let substitution = Self::unify(C)?;
 
-        Ok(T)
+        let Type::UnificationVariable(i) = T else {
+            return Ok(T);
+        };
+
+        let mut result = substitution[i].clone();
+
+        Ok(result)
     } // END infer
 
     pub fn get_constraints(
@@ -47,11 +54,7 @@ impl ConstraintBasedTyping {
                 Some(T) => Ok((T.clone(), vec![])),
                 None => TypeError::infer(format!("variable `{}` not found in context", x,)),
             },
-            Term::Abstraction {
-                x,
-                T: variable_type,
-                t,
-            } => {
+            Term::Abstraction { x, T: variable_type, t } => {
                 let i = self.fresh_unification_variable();
                 util::gamma_add(&mut gamma, x, i.clone(), TypeError::infer)?;
 
@@ -84,5 +87,55 @@ impl ConstraintBasedTyping {
     pub fn fresh_unification_variable(&mut self) -> Type {
         self.counter += 1;
         Type::UnificationVariable(self.counter)
+    }
+
+    pub fn unify(C: ConstraintCollection) -> Result<Substitution, TypeError> {
+        let mut substitution = vec![];
+        let mut C = VecDeque::from(C);
+
+        while let Some(constraint) = C.pop_front() {
+            let (i, T) = match constraint {
+                (lhs, rhs) if lhs == rhs => continue,
+                (Type::UnificationVariable(i), T) => (i, T),
+                (T, Type::UnificationVariable(i)) => (i, T),
+                (Type::Function(S1, S2), Type::Function(T1, T2)) => {
+                    C.push_back((*S1, *T1));
+                    C.push_back((*S2, *T2));
+                    continue;
+                },
+                _ => return TypeError::infer("cant unify constraints"),
+            };
+
+            // resize substitution
+            substitution.reserve(i);
+            while i + 1> substitution.len() {
+                let s = Type::UnificationVariable(substitution.len());
+                substitution.push(s);
+            }
+
+            // substitute
+            substitution[i] = T.clone();
+
+            let i = Type::UnificationVariable(i);
+            for (lhs, rhs) in C.iter_mut() {
+                Self::substitute(lhs, &i, &T);
+                Self::substitute(rhs, &i, &T);
+            }
+
+            for s in substitution.iter_mut() {
+                Self::substitute(s, &i, &T);
+            }
+        }
+
+        Ok(substitution)
+    }
+
+    pub fn substitute(T: &mut Type, from: &Type, to: &Type) {
+        let vars = util::unification_variables_mut(T);
+        for var in vars {
+            if *var == *from {
+                *var = to.clone();
+            }
+        }
     }
 }

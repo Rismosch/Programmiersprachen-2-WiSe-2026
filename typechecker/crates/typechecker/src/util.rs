@@ -48,3 +48,29 @@ where
     );
     error_callback(message)
 }
+
+pub fn unification_variables(T: &Type) -> Vec<&Type> {
+    match T {
+        Type::Unit => vec![],
+        Type::Function(T1, T2) => {
+            let mut v1 = unification_variables(T1);
+            let mut v2 = unification_variables(T2);
+            v1.append(&mut v2);
+            v1
+        },
+        Type::UnificationVariable(_id) => vec![T],
+    }
+}
+
+pub fn unification_variables_mut(T: &mut Type) -> Vec<&mut Type> {
+    match T {
+        Type::Unit => vec![],
+        Type::Function(T1, T2) => {
+            let mut v1 = unification_variables_mut(T1);
+            let mut v2 = unification_variables_mut(T2);
+            v1.append(&mut v2);
+            v1
+        },
+        Type::UnificationVariable(_id) => vec![T],
+    }
+}

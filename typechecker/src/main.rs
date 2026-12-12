@@ -14,7 +14,7 @@ fn main() {
             Term::abs(
                 "f",
                 None,
-                Term::abs("x", Some(Type::Unit), Term::app(Term::var("f"), Term::Unit)),
+                Term::abs("x", None, Term::app(Term::var("f"), Term::Unit)),
             ),
             Term::abs("y", None, Term::var("y")),
         ),
@@ -29,7 +29,7 @@ mod Harness {
     use typechecker::util;
 
     #[allow(dead_code)]
-    pub fn infer<'a>(gamma: impl AsRef<[(&'a str, Type)]>, t: Term) {
+    pub fn infer_bidirectional<'a>(gamma: impl AsRef<[(&'a str, Type)]>, t: Term) {
         let gamma = util::to_map(gamma);
         let formatted_term = util::format_term(&gamma, &t);
 
@@ -43,7 +43,7 @@ mod Harness {
     }
 
     #[allow(dead_code)]
-    pub fn check<'a>(gamma: impl AsRef<[(&'a str, Type)]>, t: Term, expected: Type) {
+    pub fn check_bidirectional<'a>(gamma: impl AsRef<[(&'a str, Type)]>, t: Term, expected: Type) {
         let gamma = util::to_map(gamma);
         let formatted_term = util::format_term(&gamma, &t);
 
