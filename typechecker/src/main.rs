@@ -19,6 +19,30 @@ fn main() {
             Term::abs("y", None, Term::var("y")),
         ),
     );
+
+    Harness::infer_constraint_based(
+        [],
+        Term::app(
+            Term::abs(
+                "f",
+                None,
+                Term::abs("x", Some(Type::Unit), Term::app(Term::var("f"), Term::Unit)),
+            ),
+            Term::abs("y", None, Term::var("y")),
+        ),
+    );
+
+    Harness::infer_constraint_based(
+        [],
+        Term::app(
+            Term::abs(
+                "f",
+                None,
+                Term::abs("x", None, Term::app(Term::var("f"), Term::Unit)),
+            ),
+            Term::abs("y", Some(Type::funi(Type::Unit)), Term::var("y")),
+        ),
+    );
 }
 
 mod Harness {

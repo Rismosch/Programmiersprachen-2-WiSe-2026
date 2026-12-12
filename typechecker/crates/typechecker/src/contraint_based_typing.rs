@@ -38,9 +38,7 @@ impl ConstraintBasedTyping {
             return Ok(T);
         };
 
-        let mut result = substitution[i].clone();
-
-        Ok(result)
+        Ok(substitution[i].clone())
     } // END infer
 
     pub fn get_constraints(
@@ -103,7 +101,10 @@ impl ConstraintBasedTyping {
                     C.push_back((*S2, *T2));
                     continue;
                 },
-                _ => return TypeError::infer("cant unify constraints"),
+                (lhs, rhs) => return TypeError::infer(format!(
+                    "cant unify constraint `{} == {}`",
+                    lhs, rhs,
+                )),
             };
 
             // resize substitution
