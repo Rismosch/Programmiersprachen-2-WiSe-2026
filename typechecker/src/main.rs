@@ -6,7 +6,7 @@ use typechecker::Type;
 fn main() {
     // bidirectional typing
     eprintln!();
-    eprintln!("constraint-based typing (homework 7)");
+    eprintln!("constraint-based typing!");
 
     eprintln!();
     eprintln!("TAPL with Unit type:");
