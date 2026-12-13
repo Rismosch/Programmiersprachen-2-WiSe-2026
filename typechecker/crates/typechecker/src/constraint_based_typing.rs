@@ -22,7 +22,7 @@ pub enum Constraint {
     /// implies `self.0 == self.1`
     Eq(Type, Type),
     /// implies `self.0` is of type tuple with minumum length of `self.1`
-    IsTupleOfMinLen(Type, usize)
+    IsTupleOfMinLen(Type, usize),
 }
 
 /// entry at index `i` implies a substitution `?i -> Substitution[i]`
@@ -87,7 +87,7 @@ impl ConstraintBasedTyping {
                 }
 
                 Ok((Type::fun(i.clone(), T), C))
-            },
+            }
             Term::Application { t1, t2 } => {
                 let i = self.fresh_unification_variable();
 
@@ -99,7 +99,7 @@ impl ConstraintBasedTyping {
                 C.push(Constraint::Eq(T1, Type::fun(T2, i.clone())));
 
                 Ok((i, C))
-            },
+            }
             Term::Sequence { t1, t2 } => {
                 let (T1, C1) = self.get_constraints(t1, gamma.clone())?;
                 let (T2, mut C2) = self.get_constraints(t2, gamma.clone())?;
@@ -109,14 +109,14 @@ impl ConstraintBasedTyping {
                 C.push(Constraint::Eq(T1, Type::Unit));
 
                 Ok((T2, C))
-            },
+            }
             Term::Ascription { t, T } => {
                 let (T1, mut C) = self.get_constraints(t, gamma)?;
 
                 C.push(Constraint::Eq(T.clone(), T1));
 
                 Ok((T.clone(), C))
-            },
+            }
             Term::LetBinding { x, t1, t2 } => {
                 let (T1, C1) = self.get_constraints(t1, gamma.clone())?;
                 util::gamma_add(&mut gamma, x, T1, TypeError::infer)?;
@@ -126,7 +126,7 @@ impl ConstraintBasedTyping {
                 C.append(&mut C2);
 
                 Ok((T2, C))
-            },
+            }
             Term::Pair { t1, t2 } => {
                 let (T1, C1) = self.get_constraints(t1, gamma.clone())?;
                 let (T2, mut C2) = self.get_constraints(t2, gamma.clone())?;
@@ -135,7 +135,7 @@ impl ConstraintBasedTyping {
                 C.append(&mut C2);
 
                 Ok((Type::prod(T1, T2), C))
-            },
+            }
             Term::Tuple { ts } => {
                 let mut Ts = vec![];
                 let mut C = vec![];
@@ -148,7 +148,7 @@ impl ConstraintBasedTyping {
                 }
 
                 Ok((Type::tuple(Ts), C))
-            },
+            }
             Term::Projection { t, i } => {
                 let (T, mut C) = self.get_constraints(t, gamma)?;
 
@@ -162,13 +162,13 @@ impl ConstraintBasedTyping {
                     return TypeError::infer("0 is not a valid projection");
                 }
 
-                let Ti = expected[i-1].clone();
+                let Ti = expected[i - 1].clone();
 
                 C.push(Constraint::Eq(T.clone(), Type::Tuple(expected)));
                 C.push(Constraint::IsTupleOfMinLen(T, *i));
 
                 Ok((Ti, C))
-            },
+            }
         }
     } // END get_constraints
 
@@ -185,7 +185,7 @@ impl ConstraintBasedTyping {
                     C.push_back(Constraint::Eq(*S1, *T1));
                     C.push_back(Constraint::Eq(*S2, *T2));
                     continue;
-                },
+                }
                 Constraint::Eq(lhs, rhs) if lhs.is_tuple() && rhs.is_tuple() => {
                     let Type::Tuple(mut Ss) = lhs.as_tuple() else {
                         unreachable!();
@@ -206,28 +206,29 @@ impl ConstraintBasedTyping {
                     }
 
                     continue;
-                },
+                }
                 Constraint::IsTupleOfMinLen(T, len) => {
                     let T = T.as_tuple();
                     let Type::Tuple(ref Ts) = T else {
-                        return TypeError::infer(format!(
-                            "expected type `{}` to be a tuple",
-                            T,
-                        ));
+                        return TypeError::infer(format!("expected type `{}` to be a tuple", T,));
                     };
 
                     if Ts.len() < len {
                         return TypeError::infer(format!(
                             "expected `{}` to have a minimum length of {} but was {}",
-                            T, len, Ts.len(),
+                            T,
+                            len,
+                            Ts.len(),
                         ));
                     }
 
                     continue;
-                },
+                }
                 Constraint::Eq(lhs, rhs) => {
-                    return TypeError::infer(format!("cant unify constraint `{} == {}`", lhs, rhs,));
-                },
+                    return TypeError::infer(
+                        format!("cannot unify constraint `{} == {}`", lhs, rhs,),
+                    );
+                }
             };
 
             // resize substitution
@@ -246,7 +247,7 @@ impl ConstraintBasedTyping {
                     Constraint::Eq(lhs, rhs) => {
                         Self::substitute(lhs, &i, &T);
                         Self::substitute(rhs, &i, &T);
-                    },
+                    }
                     Constraint::IsTupleOfMinLen(TTuple, _len) => {
                         Self::substitute(TTuple, &i, &T);
                     }

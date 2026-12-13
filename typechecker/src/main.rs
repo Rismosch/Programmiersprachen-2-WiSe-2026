@@ -65,10 +65,7 @@ fn main() {
     eprintln!();
     eprintln!("ascription:");
 
-    Harness::infer_constraint_based(
-        [("x", Type::Unit)],
-        Term::asc(Term::var("x"), Type::Unit),
-    );
+    Harness::infer_constraint_based([("x", Type::Unit)], Term::asc(Term::var("x"), Type::Unit));
 
     Harness::infer_constraint_based(
         [("x", Type::Unit)],
@@ -106,26 +103,20 @@ fn main() {
 
     Harness::infer_constraint_based(
         [],
-        Term::pair(
-            Term::Unit,
-            Term::abs("x", None, Term::var("x")),
-        ),
+        Term::pair(Term::Unit, Term::abs("x", None, Term::var("x"))),
     );
 
     for i in 0..=3 {
         Harness::infer_constraint_based(
             [],
-            Term::proj(Term::pair(
-                Term::Unit,
-                Term::abs("x", None, Term::var("x")),
-            ), i),
+            Term::proj(
+                Term::pair(Term::Unit, Term::abs("x", None, Term::var("x"))),
+                i,
+            ),
         );
     }
 
-    Harness::infer_constraint_based(
-        [],
-        Term::proj(Term::Unit, 1),
-    );
+    Harness::infer_constraint_based([], Term::proj(Term::Unit, 1));
 
     // tuples
     eprintln!();

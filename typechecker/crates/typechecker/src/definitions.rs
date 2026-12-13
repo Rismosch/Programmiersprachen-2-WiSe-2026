@@ -14,10 +14,7 @@ pub enum Type {
 
 impl Type {
     pub fn fun(T1: impl AsRef<Type>, T2: impl AsRef<Type>) -> Self {
-        Self::Function(
-            Box::new(T1.as_ref().clone()),
-            Box::new(T2.as_ref().clone()),
-        )
+        Self::Function(Box::new(T1.as_ref().clone()), Box::new(T2.as_ref().clone()))
     }
 
     pub fn funi(T: impl AsRef<Type>) -> Self {
@@ -26,10 +23,7 @@ impl Type {
     }
 
     pub fn prod(T1: impl AsRef<Type>, T2: impl AsRef<Type>) -> Self {
-        Self::Product(
-            Box::new(T1.as_ref().clone()),
-            Box::new(T2.as_ref().clone()),
-        )
+        Self::Product(Box::new(T1.as_ref().clone()), Box::new(T2.as_ref().clone()))
     }
 
     pub fn tuple(slice: impl AsRef<[Type]>) -> Self {
@@ -149,7 +143,7 @@ impl Term {
         }
     }
 
-    pub fn tuple(ts: impl IntoIterator<Item=Term>) -> Self {
+    pub fn tuple(ts: impl IntoIterator<Item = Term>) -> Self {
         Self::Tuple {
             ts: ts.into_iter().collect(),
         }
@@ -185,16 +179,17 @@ impl std::fmt::Display for Type {
             Self::Unit => write!(f, "Unit"),
             Self::Function(T1, T2) => {
                 write!(f, "({} -> {})", T1, T2)
-            },
+            }
             Self::Product(T1, T2) => write!(f, "({} x {})", T1, T2),
             Self::UnificationVariable(i) => write!(f, "?{}", i),
             Self::Tuple(Ts) => {
-                let type_string = Ts.iter()
+                let type_string = Ts
+                    .iter()
                     .map(|T| T.to_string())
                     .collect::<Vec<_>>()
                     .join(", ");
                 write!(f, "{{{}}}", type_string)
-            },
+            }
         }
     }
 }
@@ -217,12 +212,13 @@ impl std::fmt::Display for Term {
             Self::LetBinding { x, t1, t2 } => write!(f, "let {} = {} in {}", x, t1, t2),
             Self::Pair { t1, t2 } => write!(f, "{{{}, {}}}", t1, t2),
             Self::Tuple { ts } => {
-                let term_string = ts.iter()
+                let term_string = ts
+                    .iter()
                     .map(|T| T.to_string())
                     .collect::<Vec<_>>()
                     .join(", ");
                 write!(f, "{{{}}}", term_string)
-            },
+            }
             Self::Projection { t, i } => write!(f, "{}.{}", t, i),
         }
     }

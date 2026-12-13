@@ -130,10 +130,7 @@ fn should_not_infer_ill_formed_let_binding() {
 #[test]
 fn should_infer_pair() {
     let gamma = util::to_map([]);
-    let term = Term::pair(
-        Term::Unit,
-        Term::abs("x", None, Term::var("x")),
-    );
+    let term = Term::pair(Term::Unit, Term::abs("x", None, Term::var("x")));
     let inferred = ConstraintBasedTyping::infer(term, gamma).unwrap();
     let Type::Product(T1, T2) = inferred else {
         panic!();
@@ -159,10 +156,10 @@ fn should_infer_pair() {
 #[test]
 fn should_not_infer_pair_projection_0() {
     let gamma = util::to_map([]);
-    let term = Term::proj(Term::pair(
-        Term::Unit,
-        Term::abs("x", None, Term::var("x")),
-    ), 0);
+    let term = Term::proj(
+        Term::pair(Term::Unit, Term::abs("x", None, Term::var("x"))),
+        0,
+    );
     let error = ConstraintBasedTyping::infer(term, gamma).unwrap_err();
     assert_eq!(error.kind, TypeErrorKind::Infer);
 }
@@ -170,10 +167,10 @@ fn should_not_infer_pair_projection_0() {
 #[test]
 fn should_infer_pair_projection_1() {
     let gamma = util::to_map([]);
-    let term = Term::proj(Term::pair(
-        Term::Unit,
-        Term::abs("x", None, Term::var("x")),
-    ), 1);
+    let term = Term::proj(
+        Term::pair(Term::Unit, Term::abs("x", None, Term::var("x"))),
+        1,
+    );
     let inferred = ConstraintBasedTyping::infer(term, gamma).unwrap();
     assert_eq!(inferred, Type::Unit);
 }
@@ -181,10 +178,10 @@ fn should_infer_pair_projection_1() {
 #[test]
 fn should_infer_pair_projection_2() {
     let gamma = util::to_map([]);
-    let term = Term::proj(Term::pair(
-        Term::Unit,
-        Term::abs("x", None, Term::var("x")),
-    ), 2);
+    let term = Term::proj(
+        Term::pair(Term::Unit, Term::abs("x", None, Term::var("x"))),
+        2,
+    );
     let inferred = ConstraintBasedTyping::infer(term, gamma).unwrap();
     let Type::Function(T1, T2) = inferred else {
         panic!();
@@ -204,10 +201,10 @@ fn should_infer_pair_projection_2() {
 #[test]
 fn should_not_infer_pair_projection_3() {
     let gamma = util::to_map([]);
-    let term = Term::proj(Term::pair(
-        Term::Unit,
-        Term::abs("x", None, Term::var("x")),
-    ), 3);
+    let term = Term::proj(
+        Term::pair(Term::Unit, Term::abs("x", None, Term::var("x"))),
+        3,
+    );
     let error = ConstraintBasedTyping::infer(term, gamma).unwrap_err();
     assert_eq!(error.kind, TypeErrorKind::Infer);
 }
