@@ -106,45 +106,49 @@ fn main() {
 
     Harness::infer_constraint_based(
         [],
-        Term::pair_proj_1(Term::pair(
+        Term::pair(
             Term::Unit,
             Term::abs("x", None, Term::var("x")),
-        )),
+        ),
     );
+
+    for i in 1..=3 {
+        Harness::infer_constraint_based(
+            [],
+            Term::proj(Term::pair(
+                Term::Unit,
+                Term::abs("x", None, Term::var("x")),
+            ), i),
+        );
+    }
 
     Harness::infer_constraint_based(
         [],
-        Term::pair_proj_2(Term::pair(
-            Term::Unit,
-            Term::abs("x", None, Term::var("x")),
-        )),
-    );
-
-    Harness::infer_constraint_based(
-        [],
-        Term::pair_proj_1(Term::Unit),
+        Term::proj(Term::Unit, 1),
     );
 
     // tuples
     eprintln!();
     eprintln!("tuples:");
 
-    Harness::infer_constraint_based(
-        [],
-        Term::tuple_proj(
-            Term::tuple([Term::Unit, Term::abs("x", None, Term::var("x"))]),
-            1,
-        ),
-    );
+    for i in 1..=3 {
+        Harness::infer_constraint_based(
+            [],
+            Term::proj(
+                Term::tuple([Term::Unit, Term::abs("x", None, Term::var("x"))]),
+                i,
+            ),
+        );
+    }
 
     Harness::infer_constraint_based(
         [],
-        Term::tuple_proj(
+        Term::proj(
             Term::app(
                 Term::abs("x", None, Term::var("x")),
                 Term::tuple([Term::Unit, Term::abs("y", None, Term::var("y"))]),
             ),
-            1,
+            2,
         ),
     );
 }

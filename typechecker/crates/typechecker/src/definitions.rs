@@ -39,6 +39,26 @@ impl Type {
     pub fn var(i: usize) -> Self {
         Self::UnificationVariable(i)
     }
+
+    pub fn is_tuple(&self) -> bool {
+        match self {
+            Self::Unit => false,
+            Self::Function(_, _) => false,
+            Self::Product(_, _) => true,
+            Self::Tuple(_) => true,
+            Self::UnificationVariable(_) => false,
+        }
+    }
+
+    pub fn as_tuple(&self) -> Self {
+        match self {
+            Self::Unit => self.clone(),
+            Self::Function(_, _) => self.clone(),
+            Self::Product(lhs, rhs) => Self::tuple([*lhs.clone(), *rhs.clone()]),
+            Self::Tuple(_) => self.clone(),
+            Self::UnificationVariable(_) => self.clone(),
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -71,16 +91,10 @@ pub enum Term {
         t1: Box<Term>,
         t2: Box<Term>,
     },
-    PairProjection1 {
-        t: Box<Term>
-    },
-    PairProjection2 {
-        t: Box<Term>
-    },
     Tuple {
         ts: Vec<Term>,
     },
-    TupleProjection {
+    Projection {
         t: Box<Term>,
         i: usize,
     },
@@ -135,26 +149,14 @@ impl Term {
         }
     }
 
-    pub fn pair_proj_1(t: impl AsRef<Term>) -> Self {
-        Self::PairProjection1 {
-            t: Box::new(t.as_ref().clone()),
-        }
-    }
-
-    pub fn pair_proj_2(t: impl AsRef<Term>) -> Self {
-        Self::PairProjection2 {
-            t: Box::new(t.as_ref().clone()),
-        }
-    }
-
     pub fn tuple(ts: impl IntoIterator<Item=Term>) -> Self {
         Self::Tuple {
             ts: ts.into_iter().collect(),
         }
     }
 
-    pub fn tuple_proj(t: impl AsRef<Term>, i: usize) -> Self {
-        Self::TupleProjection {
+    pub fn proj(t: impl AsRef<Term>, i: usize) -> Self {
+        Self::Projection {
             t: Box::new(t.as_ref().clone()),
             i,
         }
@@ -214,8 +216,6 @@ impl std::fmt::Display for Term {
             Self::Ascription { t, T } => write!(f, "{} as {}", t, T),
             Self::LetBinding { x, t1, t2 } => write!(f, "let {} = {} in {}", x, t1, t2),
             Self::Pair { t1, t2 } => write!(f, "{{{}, {}}}", t1, t2),
-            Self::PairProjection1 { t } => write!(f, "{}.1", t),
-            Self::PairProjection2 { t } => write!(f, "{}.2", t),
             Self::Tuple { ts } => {
                 let term_string = ts.iter()
                     .map(|T| T.to_string())
@@ -223,7 +223,7 @@ impl std::fmt::Display for Term {
                     .join(", ");
                 write!(f, "{{{}}}", term_string)
             },
-            Self::TupleProjection { t, i } => write!(f, "{}.{}", t, i),
+            Self::Projection { t, i } => write!(f, "{}.{}", t, i),
         }
     }
 }
