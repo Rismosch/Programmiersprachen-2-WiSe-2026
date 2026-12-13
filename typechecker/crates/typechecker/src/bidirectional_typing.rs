@@ -34,7 +34,7 @@ impl BidirectionalTyping {
                 let type_in = Box::new(T.clone());
                 let type_out = Box::new(Self::infer(t, gamma)?);
                 Ok(Type::Function(type_in, type_out))
-            }
+            },
             Term::Application { t1, t2 } => {
                 let inferred = Self::infer(t1, gamma.clone())?;
                 let Type::Function(T11, T12) = inferred else {
@@ -46,16 +46,20 @@ impl BidirectionalTyping {
 
                 Self::check(t2, gamma, *T11)?;
                 Ok(*T12)
-            }
+            },
             Term::Sequence { t1, t2 } => {
                 Self::check(t1, gamma.clone(), Type::Unit)?;
                 Self::infer(t2, gamma)
-            }
+            },
+            Term::Ascription { t: _, T: _ } => todo!(),
             Term::LetBinding { x, t1, t2 } => {
                 let T1 = Self::infer(t1, gamma.clone())?;
                 util::gamma_add(&mut gamma, x, T1, TypeError::infer)?;
                 Self::infer(t2, gamma)
-            }
+            },
+            Term::Pair { t1: _, t2: _ } => todo!(),
+            Term::Projection1 { t: _ } => todo!(),
+            Term::Projection2 { t: _ } => todo!(),
         }
     } // END infer
 
@@ -77,7 +81,7 @@ impl BidirectionalTyping {
                         expected,
                     ))
                 }
-            }
+            },
             Term::Variable(x) => match gamma.get(x) {
                 Some(T) => {
                     if *T == expected {
@@ -110,21 +114,25 @@ impl BidirectionalTyping {
 
                 util::gamma_add(&mut gamma, x, *T1, TypeError::infer)?;
                 Self::check(t, gamma, *T2)
-            }
+            },
             Term::Application { t1, t2 } => {
                 let T11 = Self::infer(t2, gamma.clone())?;
                 let T12 = expected;
                 Self::check(t1, gamma, Type::fun(T11, T12))
-            }
+            },
             Term::Sequence { t1, t2 } => {
                 Self::check(t1, gamma.clone(), Type::Unit)?;
                 Self::check(t2, gamma, expected)
-            }
+            },
+            Term::Ascription { t: _, T: _ } => todo!(),
             Term::LetBinding { x, t1, t2 } => {
                 let T1 = Self::infer(t1, gamma.clone())?;
                 util::gamma_add(&mut gamma, x, T1, TypeError::check)?;
                 Self::check(t2, gamma, expected)
-            }
+            },
+            Term::Pair { t1: _, t2: _ } => todo!(),
+            Term::Projection1 { t: _ } => todo!(),
+            Term::Projection2 { t: _ } => todo!(),
         }
     } // END check
 }

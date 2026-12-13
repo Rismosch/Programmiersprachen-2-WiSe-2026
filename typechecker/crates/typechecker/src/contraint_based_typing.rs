@@ -68,7 +68,7 @@ impl ConstraintBasedTyping {
                 }
 
                 Ok((Type::fun(i.clone(), T), C))
-            }
+            },
             Term::Application { t1, t2 } => {
                 let i = self.fresh_unification_variable();
 
@@ -80,7 +80,7 @@ impl ConstraintBasedTyping {
                 C.push((T1, Type::fun(T2, i.clone())));
 
                 Ok((i, C))
-            }
+            },
             Term::Sequence { t1, t2 } => {
                 let (T1, C1) = self.get_constraints(t1, gamma.clone())?;
                 let (T2, mut C2) = self.get_constraints(t2, gamma.clone())?;
@@ -90,7 +90,14 @@ impl ConstraintBasedTyping {
                 C.push((T1, Type::Unit));
 
                 Ok((T2, C))
-            }
+            },
+            Term::Ascription { t, T } => {
+                let (T1, mut C) = self.get_constraints(t, gamma)?;
+
+                C.push((T.clone(), T1));
+
+                Ok((T.clone(), C))
+            },
             Term::LetBinding { x, t1, t2 } => {
                 let (T1, C1) = self.get_constraints(t1, gamma.clone())?;
                 util::gamma_add(&mut gamma, x, T1, TypeError::infer)?;
@@ -100,7 +107,36 @@ impl ConstraintBasedTyping {
                 C.append(&mut C2);
 
                 Ok((T2, C))
-            }
+            },
+            Term::Pair { t1, t2 } => {
+                let (T1, C1) = self.get_constraints(t1, gamma.clone())?;
+                let (T2, mut C2) = self.get_constraints(t2, gamma.clone())?;
+
+                let mut C = C1;
+                C.append(&mut C2);
+
+                Ok((Type::prod(T1, T2), C))
+            },
+            Term::Projection1 { t } => {
+                let i = self.fresh_unification_variable();
+                let j = self.fresh_unification_variable();
+
+                let (T, mut C) = self.get_constraints(t, gamma)?;
+
+                C.push((T, Type::prod(&i, &j)));
+
+                Ok((i, C))
+            },
+            Term::Projection2 { t } => {
+                let i = self.fresh_unification_variable();
+                let j = self.fresh_unification_variable();
+
+                let (T, mut C) = self.get_constraints(t, gamma)?;
+
+                C.push((T, Type::prod(&i, &j)));
+
+                Ok((j, C))
+            },
         }
     } // END get_constraints
 
@@ -117,10 +153,15 @@ impl ConstraintBasedTyping {
                     C.push_back((*S1, *T1));
                     C.push_back((*S2, *T2));
                     continue;
-                }
+                },
+                (Type::Product(S1, S2), Type::Product(T1, T2)) => {
+                    C.push_back((*S1, *T1));
+                    C.push_back((*S2, *T2));
+                    continue;
+                },
                 (lhs, rhs) => {
                     return TypeError::infer(format!("cant unify constraint `{} == {}`", lhs, rhs,));
-                }
+                },
             };
 
             // resize substitution

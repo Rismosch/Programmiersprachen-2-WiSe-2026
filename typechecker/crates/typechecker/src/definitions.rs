@@ -7,16 +7,28 @@
 pub enum Type {
     Unit,
     Function(Box<Type>, Box<Type>),
+    Product(Box<Type>, Box<Type>),
     UnificationVariable(usize),
 }
 
 impl Type {
-    pub fn fun(T1: Type, T2: Type) -> Self {
-        Self::Function(Box::new(T1), Box::new(T2))
+    pub fn fun(T1: impl AsRef<Type>, T2: impl AsRef<Type>) -> Self {
+        Self::Function(
+            Box::new(T1.as_ref().clone()),
+            Box::new(T2.as_ref().clone()),
+        )
     }
 
-    pub fn funi(T: Type) -> Self {
-        Self::fun(T.clone(), T)
+    pub fn funi(T: impl AsRef<Type>) -> Self {
+        let T = T.as_ref();
+        Self::fun(T, T)
+    }
+
+    pub fn prod(T1: impl AsRef<Type>, T2: impl AsRef<Type>) -> Self {
+        Self::Product(
+            Box::new(T1.as_ref().clone()),
+            Box::new(T2.as_ref().clone()),
+        )
     }
 }
 
@@ -37,10 +49,24 @@ pub enum Term {
         t1: Box<Term>,
         t2: Box<Term>,
     },
+    Ascription {
+        t: Box<Term>,
+        T: Type,
+    },
     LetBinding {
         x: String,
         t1: Box<Term>,
         t2: Box<Term>,
+    },
+    Pair {
+        t1: Box<Term>,
+        t2: Box<Term>,
+    },
+    Projection1 {
+        t: Box<Term>
+    },
+    Projection2 {
+        t: Box<Term>
     },
 }
 
@@ -71,11 +97,37 @@ impl Term {
         }
     }
 
+    pub fn asc(t: Term, T: Type) -> Self {
+        Self::Ascription {
+            t: Box::new(t),
+            T: T,
+        }
+    }
+
     pub fn letb(x: impl AsRef<str>, t1: Term, t2: Term) -> Self {
         Self::LetBinding {
             x: x.as_ref().to_string(),
             t1: Box::new(t1),
             t2: Box::new(t2),
+        }
+    }
+
+    pub fn pair(t1: Term, t2: Term) -> Self {
+        Self::Pair {
+            t1: Box::new(t1),
+            t2: Box::new(t2),
+        }
+    }
+
+    pub fn proj1(t: Term) -> Self {
+        Self::Projection1 {
+            t: Box::new(t),
+        }
+    }
+
+    pub fn proj2(t: Term) -> Self {
+        Self::Projection2 {
+            t: Box::new(t),
         }
     }
 }
@@ -100,10 +152,11 @@ impl std::fmt::Display for Type {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::Unit => write!(f, "Unit"),
-            Self::Function(lhs, rhs) => {
-                write!(f, "({} -> {})", lhs, rhs)
-            }
-            Self::UnificationVariable(id) => write!(f, "?{}", id),
+            Self::Function(T1, T2) => {
+                write!(f, "({} -> {})", T1, T2)
+            },
+            Self::Product(T1, T2) => write!(f, "({} x {})", T1, T2),
+            Self::UnificationVariable(i) => write!(f, "?{}", i),
         }
     }
 }
@@ -122,7 +175,11 @@ impl std::fmt::Display for Term {
             }
             Self::Application { t1, t2 } => write!(f, "({} {})", t1, t2),
             Self::Sequence { t1, t2 } => write!(f, "({}; {})", t1, t2),
-            Self::LetBinding { x, t1, t2 } => write!(f, "let {}={} in {}", x, t1, t2),
+            Self::Ascription { t, T } => write!(f, "{} as {}", t, T),
+            Self::LetBinding { x, t1, t2 } => write!(f, "let {} = {} in {}", x, t1, t2),
+            Self::Pair { t1, t2 } => write!(f, "{{{}, {}}}", t1, t2),
+            Self::Projection1 { t } => write!(f, "{}.1", t),
+            Self::Projection2 { t } => write!(f, "{}.2", t),
         }
     }
 }

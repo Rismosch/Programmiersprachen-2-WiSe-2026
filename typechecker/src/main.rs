@@ -4,10 +4,11 @@ use typechecker::Term;
 use typechecker::Type;
 
 fn main() {
-    // bidirectional typing
+    // constraint-based typing
     eprintln!();
     eprintln!("constraint-based typing!");
 
+    // TAPL with Unit type
     eprintln!();
     eprintln!("TAPL with Unit type:");
     Harness::infer_constraint_based(
@@ -60,6 +61,20 @@ fn main() {
         Term::seq(Term::abs("x", None, Term::var("x")), Term::Unit),
     );
 
+    // ascription
+    eprintln!();
+    eprintln!("ascription:");
+
+    Harness::infer_constraint_based(
+        [("x", Type::Unit)],
+        Term::asc(Term::var("x"), Type::Unit),
+    );
+
+    Harness::infer_constraint_based(
+        [("x", Type::Unit)],
+        Term::asc(Term::var("x"), Type::funi(Type::Unit)),
+    );
+
     // let binding
     eprintln!();
     eprintln!("let binding extension:");
@@ -83,6 +98,31 @@ fn main() {
                 Term::var("x"),
             ),
         ),
+    );
+
+    // pairs
+    eprintln!();
+    eprintln!("pairs:");
+
+    Harness::infer_constraint_based(
+        [],
+        Term::proj1(Term::pair(
+            Term::Unit,
+            Term::abs("x", None, Term::var("x")),
+        )),
+    );
+
+    Harness::infer_constraint_based(
+        [],
+        Term::proj2(Term::pair(
+            Term::Unit,
+            Term::abs("x", None, Term::var("x")),
+        )),
+    );
+
+    Harness::infer_constraint_based(
+        [],
+        Term::proj2(Term::Unit),
     );
 }
 

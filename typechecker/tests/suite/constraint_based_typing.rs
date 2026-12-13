@@ -1,5 +1,7 @@
 #![allow(non_snake_case)]
 
+use std::error;
+
 use typechecker::ConstraintBasedTyping;
 use typechecker::Term;
 use typechecker::Type;
@@ -85,6 +87,22 @@ fn should_not_infer_ill_formed_sequence() {
 }
 
 #[test]
+fn should_infer_ascription() {
+    let gamma = util::to_map([("x", Type::Unit)]);
+    let term = Term::asc(Term::var("x"), Type::Unit);
+    let inferred = ConstraintBasedTyping::infer(term, gamma).unwrap();
+    assert_eq!(inferred, Type::Unit);
+}
+
+#[test]
+fn should_not_infer_ill_ascription() {
+    let gamma = util::to_map([("x", Type::Unit)]);
+    let term = Term::asc(Term::var("x"), Type::funi(Type::Unit));
+    let error = ConstraintBasedTyping::infer(term, gamma).unwrap_err();
+    assert_eq!(error.kind, TypeErrorKind::Infer);
+}
+
+#[test]
 fn should_infer_let_binding() {
     let gamma = util::to_map([]);
     let term = Term::letb(
@@ -107,6 +125,48 @@ fn should_not_infer_ill_formed_let_binding() {
             Term::var("x"),
         ),
     );
+    let error = ConstraintBasedTyping::infer(term, gamma).unwrap_err();
+    assert_eq!(error.kind, TypeErrorKind::Infer);
+}
+
+#[test]
+fn should_infer_pair_1() {
+    let gamma = util::to_map([]);
+    let term = Term::proj1(Term::pair(
+        Term::Unit,
+        Term::abs("x", None, Term::var("x")),
+    ));
+    let inferred = ConstraintBasedTyping::infer(term, gamma).unwrap();
+    assert_eq!(inferred, Type::Unit);
+}
+
+#[test]
+fn should_infer_pair_2() {
+    let gamma = util::to_map([]);
+    let term = Term::proj2(Term::pair(
+        Term::Unit,
+        Term::abs("x", None, Term::var("x")),
+    ));
+    let inferred = ConstraintBasedTyping::infer(term, gamma).unwrap();
+    let Type::Function(T1, T2) = inferred else {
+        panic!();
+    };
+
+    let Type::UnificationVariable(i) = *T1 else {
+        panic!();
+    };
+
+    let Type::UnificationVariable(j) = *T2 else {
+        panic!();
+    };
+
+    assert_eq!(i, j);
+}
+
+#[test]
+fn should_not_infer_ill_projection() {
+    let gamma = util::to_map([]);
+    let term = Term::proj1(Term::Unit);
     let error = ConstraintBasedTyping::infer(term, gamma).unwrap_err();
     assert_eq!(error.kind, TypeErrorKind::Infer);
 }

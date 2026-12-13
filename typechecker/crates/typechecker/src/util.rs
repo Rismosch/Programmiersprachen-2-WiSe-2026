@@ -50,27 +50,35 @@ where
 }
 
 pub fn unification_variables(T: &Type) -> Vec<&Type> {
-    match T {
-        Type::Unit => vec![],
-        Type::Function(T1, T2) => {
-            let mut v1 = unification_variables(T1);
-            let mut v2 = unification_variables(T2);
-            v1.append(&mut v2);
-            v1
-        }
-        Type::UnificationVariable(_id) => vec![T],
+    let to_check = match T {
+        Type::Unit => return vec![],
+        Type::Function(T1, T2) => vec![&**T1, &**T2],
+        Type::Product(T1, T2) => vec![&**T1, &**T2],
+        Type::UnificationVariable(_) => return vec![T],
+    };
+
+    let mut v = vec![];
+    for T in to_check {
+        let mut to_append = unification_variables(T);
+        v.append(&mut to_append);
     }
+
+    v
 }
 
 pub fn unification_variables_mut(T: &mut Type) -> Vec<&mut Type> {
-    match T {
-        Type::Unit => vec![],
-        Type::Function(T1, T2) => {
-            let mut v1 = unification_variables_mut(T1);
-            let mut v2 = unification_variables_mut(T2);
-            v1.append(&mut v2);
-            v1
-        }
-        Type::UnificationVariable(_id) => vec![T],
+    let to_check = match T {
+        Type::Unit => return vec![],
+        Type::Function(T1, T2) => vec![&mut **T1, &mut **T2],
+        Type::Product(T1, T2) => vec![&mut **T1, &mut **T2],
+        Type::UnificationVariable(_) => return vec![T],
+    };
+
+    let mut v = vec![];
+    for T in to_check {
+        let mut to_append = unification_variables_mut(T);
+        v.append(&mut to_append);
     }
+
+    v
 }
