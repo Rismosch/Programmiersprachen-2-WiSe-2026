@@ -8,6 +8,7 @@ pub enum Type {
     Unit,
     Function(Box<Type>, Box<Type>),
     Product(Box<Type>, Box<Type>),
+    Tuple(Vec<Type>),
     UnificationVariable(usize),
 }
 
@@ -29,6 +30,14 @@ impl Type {
             Box::new(T1.as_ref().clone()),
             Box::new(T2.as_ref().clone()),
         )
+    }
+
+    pub fn tuple(slice: impl AsRef<[Type]>) -> Self {
+        Self::Tuple(slice.as_ref().to_vec())
+    }
+
+    pub fn var(i: usize) -> Self {
+        Self::UnificationVariable(i)
     }
 }
 
@@ -62,11 +71,18 @@ pub enum Term {
         t1: Box<Term>,
         t2: Box<Term>,
     },
-    Projection1 {
+    PairProjection1 {
         t: Box<Term>
     },
-    Projection2 {
+    PairProjection2 {
         t: Box<Term>
+    },
+    Tuple {
+        ts: Vec<Term>,
+    },
+    TupleProjection {
+        t: Box<Term>,
+        i: usize,
     },
 }
 
@@ -75,59 +91,72 @@ impl Term {
         Self::Variable(x.as_ref().to_string())
     }
 
-    pub fn abs(x: impl AsRef<str>, T: Option<Type>, t: Term) -> Self {
+    pub fn abs(x: impl AsRef<str>, T: Option<Type>, t: impl AsRef<Term>) -> Self {
         Self::Abstraction {
             x: x.as_ref().to_string(),
             T,
-            t: Box::new(t),
+            t: Box::new(t.as_ref().clone()),
         }
     }
 
-    pub fn app(t1: Term, t2: Term) -> Self {
+    pub fn app(t1: impl AsRef<Term>, t2: impl AsRef<Term>) -> Self {
         Self::Application {
-            t1: Box::new(t1),
-            t2: Box::new(t2),
+            t1: Box::new(t1.as_ref().clone()),
+            t2: Box::new(t2.as_ref().clone()),
         }
     }
 
-    pub fn seq(t1: Term, t2: Term) -> Self {
+    pub fn seq(t1: impl AsRef<Term>, t2: impl AsRef<Term>) -> Self {
         Self::Sequence {
-            t1: Box::new(t1),
-            t2: Box::new(t2),
+            t1: Box::new(t1.as_ref().clone()),
+            t2: Box::new(t2.as_ref().clone()),
         }
     }
 
-    pub fn asc(t: Term, T: Type) -> Self {
+    pub fn asc(t: impl AsRef<Term>, T: impl AsRef<Type>) -> Self {
         Self::Ascription {
-            t: Box::new(t),
-            T: T,
+            t: Box::new(t.as_ref().clone()),
+            T: T.as_ref().clone(),
         }
     }
 
-    pub fn letb(x: impl AsRef<str>, t1: Term, t2: Term) -> Self {
+    pub fn letb(x: impl AsRef<str>, t1: impl AsRef<Term>, t2: impl AsRef<Term>) -> Self {
         Self::LetBinding {
             x: x.as_ref().to_string(),
-            t1: Box::new(t1),
-            t2: Box::new(t2),
+            t1: Box::new(t1.as_ref().clone()),
+            t2: Box::new(t2.as_ref().clone()),
         }
     }
 
-    pub fn pair(t1: Term, t2: Term) -> Self {
+    pub fn pair(t1: impl AsRef<Term>, t2: impl AsRef<Term>) -> Self {
         Self::Pair {
-            t1: Box::new(t1),
-            t2: Box::new(t2),
+            t1: Box::new(t1.as_ref().clone()),
+            t2: Box::new(t2.as_ref().clone()),
         }
     }
 
-    pub fn proj1(t: Term) -> Self {
-        Self::Projection1 {
-            t: Box::new(t),
+    pub fn pair_proj_1(t: impl AsRef<Term>) -> Self {
+        Self::PairProjection1 {
+            t: Box::new(t.as_ref().clone()),
         }
     }
 
-    pub fn proj2(t: Term) -> Self {
-        Self::Projection2 {
-            t: Box::new(t),
+    pub fn pair_proj_2(t: impl AsRef<Term>) -> Self {
+        Self::PairProjection2 {
+            t: Box::new(t.as_ref().clone()),
+        }
+    }
+
+    pub fn tuple(ts: impl IntoIterator<Item=Term>) -> Self {
+        Self::Tuple {
+            ts: ts.into_iter().collect(),
+        }
+    }
+
+    pub fn tuple_proj(t: impl AsRef<Term>, i: usize) -> Self {
+        Self::TupleProjection {
+            t: Box::new(t.as_ref().clone()),
+            i,
         }
     }
 }
@@ -157,6 +186,13 @@ impl std::fmt::Display for Type {
             },
             Self::Product(T1, T2) => write!(f, "({} x {})", T1, T2),
             Self::UnificationVariable(i) => write!(f, "?{}", i),
+            Self::Tuple(Ts) => {
+                let type_string = Ts.iter()
+                    .map(|T| T.to_string())
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                write!(f, "{{{}}}", type_string)
+            },
         }
     }
 }
@@ -178,8 +214,16 @@ impl std::fmt::Display for Term {
             Self::Ascription { t, T } => write!(f, "{} as {}", t, T),
             Self::LetBinding { x, t1, t2 } => write!(f, "let {} = {} in {}", x, t1, t2),
             Self::Pair { t1, t2 } => write!(f, "{{{}, {}}}", t1, t2),
-            Self::Projection1 { t } => write!(f, "{}.1", t),
-            Self::Projection2 { t } => write!(f, "{}.2", t),
+            Self::PairProjection1 { t } => write!(f, "{}.1", t),
+            Self::PairProjection2 { t } => write!(f, "{}.2", t),
+            Self::Tuple { ts } => {
+                let term_string = ts.iter()
+                    .map(|T| T.to_string())
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                write!(f, "{{{}}}", term_string)
+            },
+            Self::TupleProjection { t, i } => write!(f, "{}.{}", t, i),
         }
     }
 }

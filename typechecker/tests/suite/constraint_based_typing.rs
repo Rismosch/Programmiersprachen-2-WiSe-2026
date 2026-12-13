@@ -1,7 +1,5 @@
 #![allow(non_snake_case)]
 
-use std::error;
-
 use typechecker::ConstraintBasedTyping;
 use typechecker::Term;
 use typechecker::Type;
@@ -132,7 +130,7 @@ fn should_not_infer_ill_formed_let_binding() {
 #[test]
 fn should_infer_pair_1() {
     let gamma = util::to_map([]);
-    let term = Term::proj1(Term::pair(
+    let term = Term::pair_proj_1(Term::pair(
         Term::Unit,
         Term::abs("x", None, Term::var("x")),
     ));
@@ -143,7 +141,7 @@ fn should_infer_pair_1() {
 #[test]
 fn should_infer_pair_2() {
     let gamma = util::to_map([]);
-    let term = Term::proj2(Term::pair(
+    let term = Term::pair_proj_2(Term::pair(
         Term::Unit,
         Term::abs("x", None, Term::var("x")),
     ));
@@ -166,7 +164,7 @@ fn should_infer_pair_2() {
 #[test]
 fn should_not_infer_ill_projection() {
     let gamma = util::to_map([]);
-    let term = Term::proj1(Term::Unit);
+    let term = Term::pair_proj_1(Term::Unit);
     let error = ConstraintBasedTyping::infer(term, gamma).unwrap_err();
     assert_eq!(error.kind, TypeErrorKind::Infer);
 }

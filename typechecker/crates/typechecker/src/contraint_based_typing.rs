@@ -117,7 +117,7 @@ impl ConstraintBasedTyping {
 
                 Ok((Type::prod(T1, T2), C))
             },
-            Term::Projection1 { t } => {
+            Term::PairProjection1 { t } => {
                 let i = self.fresh_unification_variable();
                 let j = self.fresh_unification_variable();
 
@@ -127,7 +127,7 @@ impl ConstraintBasedTyping {
 
                 Ok((i, C))
             },
-            Term::Projection2 { t } => {
+            Term::PairProjection2 { t } => {
                 let i = self.fresh_unification_variable();
                 let j = self.fresh_unification_variable();
 
@@ -136,6 +136,12 @@ impl ConstraintBasedTyping {
                 C.push((T, Type::prod(&i, &j)));
 
                 Ok((j, C))
+            },
+            Term::Tuple { ts } => {
+                todo!();
+            },
+            Term::TupleProjection { t, i } => {
+                todo!();
             },
         }
     } // END get_constraints
@@ -167,14 +173,14 @@ impl ConstraintBasedTyping {
             // resize substitution
             substitution.reserve(i);
             while i + 1 > substitution.len() {
-                let s = Type::UnificationVariable(substitution.len());
+                let s = Type::var(substitution.len());
                 substitution.push(s);
             }
 
             // substitute
             substitution[i] = T.clone();
 
-            let i = Type::UnificationVariable(i);
+            let i = Type::var(i);
             for (lhs, rhs) in C.iter_mut() {
                 Self::substitute(lhs, &i, &T);
                 Self::substitute(rhs, &i, &T);
@@ -190,7 +196,7 @@ impl ConstraintBasedTyping {
 
     pub fn fresh_unification_variable(&mut self) -> Type {
         self.counter += 1;
-        Type::UnificationVariable(self.counter)
+        Type::var(self.counter)
     }
 
     pub fn substitute(T: &mut Type, from: &Type, to: &Type) {

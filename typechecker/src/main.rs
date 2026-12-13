@@ -106,7 +106,7 @@ fn main() {
 
     Harness::infer_constraint_based(
         [],
-        Term::proj1(Term::pair(
+        Term::pair_proj_1(Term::pair(
             Term::Unit,
             Term::abs("x", None, Term::var("x")),
         )),
@@ -114,7 +114,7 @@ fn main() {
 
     Harness::infer_constraint_based(
         [],
-        Term::proj2(Term::pair(
+        Term::pair_proj_2(Term::pair(
             Term::Unit,
             Term::abs("x", None, Term::var("x")),
         )),
@@ -122,7 +122,7 @@ fn main() {
 
     Harness::infer_constraint_based(
         [],
-        Term::proj2(Term::Unit),
+        Term::pair_proj_1(Term::Unit),
     );
 }
 

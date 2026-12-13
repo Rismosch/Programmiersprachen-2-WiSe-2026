@@ -58,8 +58,10 @@ impl BidirectionalTyping {
                 Self::infer(t2, gamma)
             },
             Term::Pair { t1: _, t2: _ } => todo!(),
-            Term::Projection1 { t: _ } => todo!(),
-            Term::Projection2 { t: _ } => todo!(),
+            Term::PairProjection1 { t: _ } => todo!(),
+            Term::PairProjection2 { t: _ } => todo!(),
+            Term::Tuple { ts: _ } => todo!(),
+            Term::TupleProjection { t: _, i: _ } => todo!(),
         }
     } // END infer
 
@@ -131,8 +133,10 @@ impl BidirectionalTyping {
                 Self::check(t2, gamma, expected)
             },
             Term::Pair { t1: _, t2: _ } => todo!(),
-            Term::Projection1 { t: _ } => todo!(),
-            Term::Projection2 { t: _ } => todo!(),
+            Term::PairProjection1 { t: _ } => todo!(),
+            Term::PairProjection2 { t: _ } => todo!(),
+            Term::Tuple { ts: _ } => todo!(),
+            Term::TupleProjection { t: _, i: _ } => todo!(),
         }
     } // END check
 }
