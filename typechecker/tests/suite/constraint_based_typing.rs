@@ -297,6 +297,124 @@ fn should_not_infer_tuple_projection_3() {
 }
 
 #[test]
+fn should_not_infer_function_tuple_projection_0() {
+    let gamma = util::to_map([]);
+    let term = Term::proj(
+        Term::app(
+            Term::abs("x", None, Term::var("x")),
+            Term::tuple([Term::Unit, Term::abs("y", None, Term::var("y"))]),
+        ),
+        0,
+    );
+    let error = ConstraintBasedTyping::infer(term, gamma).unwrap_err();
+    assert_eq!(error.kind, TypeErrorKind::Infer);
+}
+
+#[test]
+fn should_infer_function_tuple_projection_1() {
+    let gamma = util::to_map([]);
+    let term = Term::proj(
+        Term::app(
+            Term::abs("x", None, Term::var("x")),
+            Term::tuple([Term::Unit, Term::abs("y", None, Term::var("y"))]),
+        ),
+        1,
+    );
+    let inferred = ConstraintBasedTyping::infer(term, gamma).unwrap();
+    assert_eq!(inferred, Type::Unit);
+}
+
+#[test]
+fn should_infer_function_tuple_projection_2() {
+    let gamma = util::to_map([]);
+    let term = Term::proj(
+        Term::app(
+            Term::abs("x", None, Term::var("x")),
+            Term::tuple([Term::Unit, Term::abs("y", None, Term::var("y"))]),
+        ),
+        2,
+    );
+    let inferred = ConstraintBasedTyping::infer(term, gamma).unwrap();
+
+    let Type::Function(T1, T2) = inferred else {
+        panic!();
+    };
+
+    let Type::UnificationVariable(i) = *T1 else {
+        panic!();
+    };
+
+    let Type::UnificationVariable(j) = *T2 else {
+        panic!();
+    };
+
+    assert_eq!(i, j);
+}
+
+#[test]
+fn should_not_infer_function_tuple_projection_3() {
+
+    // this test edgecase is a tough nut to crack. at the time of writing this 
+    // comment, the typechecker properly returns an error if the projection of 
+    // the tuple indexes larger than the tuple size. 
+    // `should_not_infer_tuple_projection_3` tests specifically for that. 
+    // however in this edgecase, we throw an abstraction and application in 
+    // between, which makes things complicated.
+    // 
+    // to illustrate the problem, lets see the constraints of the current
+    // implementation for the following terms:
+    // 
+    // ⊢ {unit, (λx. x)}.1 : 
+    //     - {Unit, (?1 -> ?1)} == {?2}
+    //     - {Unit, (?1 -> ?1)} is tuple of min len 1
+    // 
+    // ⊢ {unit, (λx. x)}.2: 
+    //     - {Unit, (?1 -> ?1)} == {?2, ?3}
+    //     - {Unit, (?1 -> ?1)} is tuple of min len 2
+    // 
+    // ⊢ {unit, (λx. x)}.3: 
+    //     - {Unit, (?1 -> ?1)} == {?2, ?3, ?4}
+    //     - {Unit, (?1 -> ?1)} is tuple of min len 3
+    // 
+    // notice how the rhs of the first constraint has the length of the 
+    // projection. it has not the length of lhs. this is because at constrain 
+    // production time, lhs could be a unification variable. we simply don't 
+    // know the length of the tuple, thus we cannot make any assumptions on it.
+    // therefore, comparisons between different length tuples must be legal.
+    // 
+    // `unify` can only reason:
+    // 
+    //     - Unit == ?2
+    //     - (?1 -> ?1) == ?3
+    // 
+    // but for ?4 it simply can't assume anything and must pass it. `unify` 
+    // only fails at the second constraint, where lhs needs to be a tuple AND 
+    // it needs to have a minimum length. at case 3, this fails.
+    // 
+    // lets see the constraints of the edgecase however:
+    // - (?2 -> ?2) == ({Unit, (?3 -> ?3)} -> ?1)
+    // - ?1 == {?4, ?5, ?6}
+    // - ?1 is tuple of min len 3
+    // 
+    // the last constraint checks against ?1, not {Unit, (?3 -> ?3)}, therefore 
+    // the test passes. `unify` eventually checks
+    // {?4, ?5, ?6} == {Unit, (?3 -> ?3)}, but as mentioned above, this is 
+    // legal. so all constraints are fulfilled and the typechecker produces a 
+    // type, even if its a unification variable.
+
+    let gamma = util::to_map([]);
+    let term = Term::proj(
+        Term::app(
+            Term::abs("x", None, Term::var("x")),
+            Term::tuple([Term::Unit, Term::abs("y", None, Term::var("y"))]),
+        ),
+        3,
+    );
+    let error = ConstraintBasedTyping::infer(term, gamma).unwrap_err();
+    assert_eq!(error.kind, TypeErrorKind::Infer);
+}
+
+#[test]
 fn should_not_infer_ill_projection() {
     let gamma = util::to_map([]);
     let term = Term::proj(Term::Unit, 1);

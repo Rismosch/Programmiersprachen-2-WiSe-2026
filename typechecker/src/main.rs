@@ -124,14 +124,14 @@ fn main() {
 
     Harness::infer_constraint_based(
         [],
-        Term::tuple([Term::Unit, Term::abs("y", None, Term::var("y"))]),
+        Term::tuple([Term::Unit, Term::abs("x", None, Term::var("x"))]),
     );
 
     for i in 0..=3 {
         Harness::infer_constraint_based(
             [],
             Term::proj(
-                Term::tuple([Term::Unit, Term::abs("y", None, Term::var("y"))]),
+                Term::tuple([Term::Unit, Term::abs("x", None, Term::var("x"))]),
                 i,
             ),
         );
