@@ -124,6 +124,29 @@ fn main() {
         [],
         Term::pair_proj_1(Term::Unit),
     );
+
+    // tuples
+    eprintln!();
+    eprintln!("tuples:");
+
+    Harness::infer_constraint_based(
+        [],
+        Term::tuple_proj(
+            Term::tuple([Term::Unit, Term::abs("x", None, Term::var("x"))]),
+            1,
+        ),
+    );
+
+    Harness::infer_constraint_based(
+        [],
+        Term::tuple_proj(
+            Term::app(
+                Term::abs("x", None, Term::var("x")),
+                Term::tuple([Term::Unit, Term::abs("y", None, Term::var("y"))]),
+            ),
+            1,
+        ),
+    );
 }
 
 mod Harness {

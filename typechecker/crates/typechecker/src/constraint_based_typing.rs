@@ -32,6 +32,11 @@ impl ConstraintBasedTyping {
         let mut solver = Self::default();
         let (T, C) = solver.get_constraints(term, gamma)?;
 
+        //println!("{} constraints:", C.len());
+        //for (lhs, rhs) in C.iter() {
+        //    println!("- {} == {}", lhs, rhs);
+        //}
+
         let substitution = Self::unify(C)?;
 
         let Type::UnificationVariable(i) = T else {
@@ -138,10 +143,33 @@ impl ConstraintBasedTyping {
                 Ok((j, C))
             },
             Term::Tuple { ts } => {
-                todo!();
+                let mut Ts = vec![];
+                let mut C = vec![];
+
+                for t in ts {
+                    let (Ti, mut Ci) = self.get_constraints(t, gamma.clone())?;
+
+                    Ts.push(Ti);
+                    C.append(&mut Ci);
+                }
+
+                Ok((Type::tuple(Ts), C))
             },
             Term::TupleProjection { t, i } => {
-                todo!();
+
+                let (T, mut C) = self.get_constraints(t, gamma)?;
+
+                let mut expected = vec![];
+                for _ in 1..i+1 {
+                    let var = self.fresh_unification_variable();
+                    expected.push(var);
+                }
+
+                let Ti = expected[i-1].clone();
+
+                C.push((T, Type::Tuple(expected)));
+
+                Ok((Ti, C))
             },
         }
     } // END get_constraints
@@ -165,6 +193,19 @@ impl ConstraintBasedTyping {
                     C.push_back((*S2, *T2));
                     continue;
                 },
+                (Type::Tuple(mut Ss), Type::Tuple(mut Ts)) => {
+                    if Ts.len() < Ss.len() {
+                        std::mem::swap(&mut Ss, &mut Ts);
+                    }
+
+                    for i in 0..Ss.len() {
+                        let S = &Ss[i];
+                        let T = &Ts[i];
+                        C.push_back((S.clone(), T.clone()));
+                    }
+
+                    continue;
+                }
                 (lhs, rhs) => {
                     return TypeError::infer(format!("cant unify constraint `{} == {}`", lhs, rhs,));
                 },
