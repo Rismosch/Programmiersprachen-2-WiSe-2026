@@ -112,7 +112,7 @@ fn main() {
         ),
     );
 
-    for i in 1..=3 {
+    for i in 0..=3 {
         Harness::infer_constraint_based(
             [],
             Term::proj(Term::pair(
@@ -131,26 +131,20 @@ fn main() {
     eprintln!();
     eprintln!("tuples:");
 
-    for i in 1..=3 {
+    Harness::infer_constraint_based(
+        [],
+        Term::tuple([Term::Unit, Term::abs("y", None, Term::var("y"))]),
+    );
+
+    for i in 0..=3 {
         Harness::infer_constraint_based(
             [],
             Term::proj(
-                Term::tuple([Term::Unit, Term::abs("x", None, Term::var("x"))]),
+                Term::tuple([Term::Unit, Term::abs("y", None, Term::var("y"))]),
                 i,
             ),
         );
     }
-
-    Harness::infer_constraint_based(
-        [],
-        Term::proj(
-            Term::app(
-                Term::abs("x", None, Term::var("x")),
-                Term::tuple([Term::Unit, Term::abs("y", None, Term::var("y"))]),
-            ),
-            2,
-        ),
-    );
 }
 
 mod Harness {
