@@ -50,14 +50,36 @@ impl ConstraintBasedTyping {
 
         let substitution = Self::unify(&C)?;
 
-        let Type::UnificationVariable(i) = T else {
-            return Ok(T);
-        };
+        //println!("substitution: ");
+        //for (i, s) in substitution.iter().enumerate() {
+        //    println!("- ?{} -> {}", i, s);
+        //}
 
-        match substitution.get(i) {
-            Some(T) => Ok(T.clone()),
-            None => Ok(T),
+        let mut S = T.clone();
+        loop {
+            let before = S.clone();
+
+            for var in util::unification_variables_mut(&mut S) {
+                let Type::UnificationVariable(i) = var else {
+                    unreachable!();
+                };
+
+                if let Some(s) = substitution.get(*i) {
+                    *var = s.clone();
+                }
+            }
+
+            if S == before {
+                break;
+            }
         }
+
+        if util::unification_variables(&S).is_empty() {
+            Ok(S)
+        } else {
+            TypeError::infer(format!("no proper unification for `{}`", S))
+        }
+
     } // END infer
 
     pub fn get_constraints(

@@ -11,13 +11,14 @@ fn main() {
     // TAPL with Unit type
     eprintln!();
     eprintln!("TAPL with Unit type:");
+
     Harness::infer_constraint_based(
         [],
         Term::app(
             Term::abs(
                 "f",
                 None,
-                Term::abs("x", None, Term::app(Term::var("f"), Term::Unit)),
+                Term::abs("x", Some(Type::Unit), Term::app(Term::var("f"), Term::Unit)),
             ),
             Term::abs("y", None, Term::var("y")),
         ),
@@ -29,7 +30,7 @@ fn main() {
             Term::abs(
                 "f",
                 None,
-                Term::abs("x", Some(Type::Unit), Term::app(Term::var("f"), Term::Unit)),
+                Term::abs("x", Some(Type::funi(Type::Unit)), Term::app(Term::var("f"), Term::Unit)),
             ),
             Term::abs("y", None, Term::var("y")),
         ),
@@ -53,12 +54,12 @@ fn main() {
 
     Harness::infer_constraint_based(
         [],
-        Term::seq(Term::Unit, Term::abs("x", None, Term::var("x"))),
+        Term::seq(Term::Unit, Term::abs("x", Some(Type::Unit), Term::var("x"))),
     );
 
     Harness::infer_constraint_based(
         [],
-        Term::seq(Term::abs("x", None, Term::var("x")), Term::Unit),
+        Term::seq(Term::abs("x", Some(Type::Unit), Term::var("x")), Term::Unit),
     );
 
     // ascription
@@ -103,18 +104,20 @@ fn main() {
 
     Harness::infer_constraint_based(
         [],
-        Term::pair(Term::Unit, Term::abs("x", None, Term::var("x"))),
+        Term::pair(Term::Unit, Term::abs("x", Some(Type::Unit), Term::var("x"))),
     );
 
     for i in 0..=3 {
         Harness::infer_constraint_based(
             [],
             Term::proj(
-                Term::pair(Term::Unit, Term::abs("x", None, Term::var("x"))),
+                Term::pair(Term::Unit, Term::abs("x", Some(Type::Unit), Term::var("x"))),
                 i,
             ),
         );
     }
+
+    eprintln!();
 
     Harness::infer_constraint_based([], Term::proj(Term::Unit, 1));
 
@@ -124,14 +127,20 @@ fn main() {
 
     Harness::infer_constraint_based(
         [],
-        Term::tuple([Term::Unit, Term::abs("x", None, Term::var("x"))]),
+        Term::app(
+            Term::abs("x", None, Term::var("x")),
+            Term::tuple([Term::Unit, Term::abs("y", Some(Type::Unit), Term::var("y"))]),
+        ),
     );
 
     for i in 0..=3 {
         Harness::infer_constraint_based(
             [],
             Term::proj(
-                Term::tuple([Term::Unit, Term::abs("x", None, Term::var("x"))]),
+                Term::app(
+                    Term::abs("x", None, Term::var("x")),
+                    Term::tuple([Term::Unit, Term::abs("y", Some(Type::Unit), Term::var("y"))]),
+                ),
                 i,
             ),
         );
