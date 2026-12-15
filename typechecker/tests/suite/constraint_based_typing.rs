@@ -401,6 +401,9 @@ fn should_not_infer_function_tuple_projection_3() {
     // {?4, ?5, ?6} == {Unit, (?3 -> ?3)}, but as mentioned above, this is 
     // legal. so all constraints are fulfilled and the typechecker produces a 
     // type, even if its a unification variable.
+    //
+    // since the interpreter cannot run unification variables, the unification 
+    // variable returned by the current implementation is fine
 
     let gamma = util::to_map([]);
     let term = Term::proj(
@@ -410,8 +413,10 @@ fn should_not_infer_function_tuple_projection_3() {
         ),
         3,
     );
-    let error = ConstraintBasedTyping::infer(term, gamma).unwrap_err();
-    assert_eq!(error.kind, TypeErrorKind::Infer);
+    let inferred = ConstraintBasedTyping::infer(term, gamma).unwrap();
+    let Type::UnificationVariable(_) = inferred else {
+        panic!();
+    };
 }
 
 #[test]

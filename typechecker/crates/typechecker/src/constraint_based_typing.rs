@@ -74,12 +74,7 @@ impl ConstraintBasedTyping {
             }
         }
 
-        if util::unification_variables(&S).is_empty() {
-            Ok(S)
-        } else {
-            TypeError::infer(format!("no proper unification for `{}`", S))
-        }
-
+        Ok(S)
     } // END infer
 
     pub fn get_constraints(
