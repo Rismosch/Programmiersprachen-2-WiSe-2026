@@ -242,9 +242,10 @@ impl ConstraintBasedTyping {
                     continue;
                 }
                 Constraint::Eq(lhs, rhs) => {
-                    return TypeError::infer(
-                        format!("cannot unify constraint `{} == {}`", lhs, rhs,),
-                    );
+                    return TypeError::infer(format!(
+                        "cannot unify constraint `{} == {}`",
+                        lhs, rhs,
+                    ));
                 }
             };
 
