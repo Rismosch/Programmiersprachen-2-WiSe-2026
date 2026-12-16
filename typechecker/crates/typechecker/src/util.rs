@@ -52,6 +52,8 @@ where
 pub fn unification_variables(T: &Type) -> Vec<&Type> {
     let to_check = match T {
         Type::Unit => return vec![],
+        Type::Nat => return vec![],
+        Type::Bool => return vec![],
         Type::Function(T1, T2) => vec![&**T1, &**T2],
         Type::Product(T1, T2) => vec![&**T1, &**T2],
         Type::Tuple(Ts) => Ts.iter().collect(),
@@ -71,6 +73,8 @@ pub fn unification_variables(T: &Type) -> Vec<&Type> {
 pub fn unification_variables_mut(T: &mut Type) -> Vec<&mut Type> {
     let to_check = match T {
         Type::Unit => return vec![],
+        Type::Nat => return vec![],
+        Type::Bool => return vec![],
         Type::Function(T1, T2) => vec![&mut **T1, &mut **T2],
         Type::Product(T1, T2) => vec![&mut **T1, &mut **T2],
         Type::Tuple(Ts) => Ts.iter_mut().collect(),

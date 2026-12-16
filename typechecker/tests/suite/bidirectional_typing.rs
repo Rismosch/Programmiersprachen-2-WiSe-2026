@@ -148,7 +148,7 @@ fn should_return_error_when_checking_malformed_terms_2() {
 #[test]
 fn should_infer_well_formed_sequence_1() {
     let gamma = util::to_map([("x", Type::Unit), ("y", Type::Unit)]);
-    let term = Term::seq(Term::var("x"), Term::var("y"));
+    let term = Term::seq(&[Term::var("x"), Term::var("y")]);
     let inferred = BidirectionalTyping::infer(term, gamma).unwrap();
     assert!(inferred == Type::Unit);
 }
@@ -156,13 +156,13 @@ fn should_infer_well_formed_sequence_1() {
 #[test]
 fn should_infer_well_formed_sequence_2() {
     let gamma = util::to_map([("y", Type::Unit)]);
-    let term = Term::seq(
+    let term = Term::seq(&[
         Term::app(
             Term::abs("x", Some(Type::Unit), Term::var("x")),
             Term::var("y"),
         ),
         Term::abs("x", Some(Type::Unit), Term::var("x")),
-    );
+    ]);
     let inferred = BidirectionalTyping::infer(term, gamma).unwrap();
     assert!(inferred == Type::funi(Type::Unit));
 }
@@ -170,7 +170,7 @@ fn should_infer_well_formed_sequence_2() {
 #[test]
 fn should_return_error_when_deriving_malformed_sequence() {
     let gamma = util::to_map([("x", Type::funi(Type::Unit)), ("y", Type::Unit)]);
-    let term = Term::seq(Term::var("x"), Term::var("y"));
+    let term = Term::seq(&[Term::var("x"), Term::var("y")]);
     let error = BidirectionalTyping::infer(term, gamma).unwrap_err();
     assert!(error.kind == TypeErrorKind::Check);
 }

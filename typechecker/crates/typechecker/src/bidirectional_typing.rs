@@ -51,19 +51,12 @@ impl BidirectionalTyping {
                 Self::check(t1, gamma.clone(), Type::Unit)?;
                 Self::infer(t2, gamma)
             }
-            Term::Ascription { t: _, T: _ } => todo!(),
             Term::LetBinding { x, t1, t2 } => {
                 let T1 = Self::infer(t1, gamma.clone())?;
                 util::gamma_add(&mut gamma, x, T1, TypeError::infer)?;
                 Self::infer(t2, gamma)
             }
-            Term::Pair { t1: _, t2: _ } => todo!(),
-            Term::Tuple { ts: _ } => todo!(),
-            Term::Projection { t: _, i: _ } => todo!(),
-            Term::Reference { t: _ } => todo!(),
-            Term::Dereference { t: _ } => todo!(),
-            Term::Assignment { t1: _, t2: _ } => todo!(),
-            Term::Location(_) => todo!(),
+            _ => todo!(),
         }
     } // END infer
 
@@ -128,19 +121,12 @@ impl BidirectionalTyping {
                 Self::check(t1, gamma.clone(), Type::Unit)?;
                 Self::check(t2, gamma, expected)
             }
-            Term::Ascription { t: _, T: _ } => todo!(),
             Term::LetBinding { x, t1, t2 } => {
                 let T1 = Self::infer(t1, gamma.clone())?;
                 util::gamma_add(&mut gamma, x, T1, TypeError::check)?;
                 Self::check(t2, gamma, expected)
             }
-            Term::Pair { t1: _, t2: _ } => todo!(),
-            Term::Tuple { ts: _ } => todo!(),
-            Term::Projection { t: _, i: _ } => todo!(),
-            Term::Reference { t: _ } => todo!(),
-            Term::Dereference { t: _ } => todo!(),
-            Term::Assignment { t1: _, t2: _ } => todo!(),
-            Term::Location(_) => todo!(),
+            _ => todo!(),
         }
     } // END check
 }

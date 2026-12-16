@@ -8,6 +8,8 @@ use crate::Type;
 use crate::TypeError;
 use crate::util;
 
+pub const DEBUG_LOG: bool = false;
+
 //==============================================================================
 // definitions
 //==============================================================================
@@ -38,22 +40,26 @@ impl ConstraintBasedTyping {
         let mut solver = Self::default();
         let (T, C) = solver.get_constraints(term, gamma)?;
 
-        //println!("{} constraints: ", C.len());
-        //for constraint in C.iter() {
-        //    match constraint {
-        //        Constraint::Eq(lhs, rhs) => println!("- {} == {}", lhs, rhs),
-        //        Constraint::IsTupleOfMinLen(T, i) => println!(
-        //            "- {} is tuple of min len {}", T, i,
-        //        ),
-        //    }
-        //}
+        if DEBUG_LOG {
+            println!("{} constraints: ", C.len());
+            for constraint in C.iter() {
+                match constraint {
+                    Constraint::Eq(lhs, rhs) => println!("- {} == {}", lhs, rhs),
+                    Constraint::IsTupleOfMinLen(T, i) => {
+                        println!("- {} is tuple of min len {}", T, i,)
+                    }
+                }
+            }
+        }
 
         let substitution = Self::unify(&C)?;
 
-        //println!("substitution: ");
-        //for (i, s) in substitution.iter().enumerate() {
-        //    println!("- ?{} -> {}", i, s);
-        //}
+        if DEBUG_LOG {
+            println!("substitution: ");
+            for (i, s) in substitution.iter().enumerate() {
+                println!("- ?{} -> {}", i, s);
+            }
+        }
 
         let mut S = T.clone();
         loop {
@@ -153,7 +159,7 @@ impl ConstraintBasedTyping {
 
                 Ok((Type::prod(T1, T2), C))
             }
-            Term::Tuple { ts } => {
+            Term::Tuple(ts) => {
                 let mut Ts = vec![];
                 let mut C = vec![];
 
@@ -185,19 +191,19 @@ impl ConstraintBasedTyping {
                 C.push(Constraint::IsTupleOfMinLen(T, *i));
 
                 Ok((Ti, C))
-            },
-            Term::Reference { t } => {
+            }
+            Term::Reference(t) => {
                 let (T, C) = self.get_constraints(t, gamma)?;
 
                 Ok((Type::reference(T), C))
-            },
-            Term::Dereference { t } => {
+            }
+            Term::Dereference(t) => {
                 let i = self.fresh_unification_variable();
                 let (T, mut C) = self.get_constraints(t, gamma)?;
 
                 C.push(Constraint::Eq(T, Type::reference(&i)));
                 Ok((i, C))
-            },
+            }
             Term::Assignment { t1, t2 } => {
                 let i = self.fresh_unification_variable();
 
@@ -211,11 +217,41 @@ impl ConstraintBasedTyping {
                 C.push(Constraint::Eq(T2, i));
 
                 Ok((Type::Unit, C))
-            },
+            }
             Term::Location(_) => {
                 let i = self.fresh_unification_variable();
-                Ok((i, vec![]))
-            },
+                Ok((Type::reference(i), vec![]))
+            }
+            Term::Number(_) => Ok((Type::Nat, vec![])),
+            Term::Boolean(_) => Ok((Type::Bool, vec![])),
+            Term::Succ(t) => {
+                let (T, mut C) = self.get_constraints(t, gamma)?;
+                C.push(Constraint::Eq(T, Type::Nat));
+                Ok((Type::Nat, C))
+            }
+            Term::Pred(t) => {
+                let (T, mut C) = self.get_constraints(t, gamma)?;
+                C.push(Constraint::Eq(T, Type::Nat));
+                Ok((Type::Nat, C))
+            }
+            Term::IsZero(t) => {
+                let (T, mut C) = self.get_constraints(t, gamma)?;
+                C.push(Constraint::Eq(T, Type::Nat));
+                Ok((Type::Bool, C))
+            }
+            Term::IfThenElse { t1, t2, t3 } => {
+                let (T1, C1) = self.get_constraints(t1, gamma.clone())?;
+                let (T2, mut C2) = self.get_constraints(t2, gamma.clone())?;
+                let (T3, mut C3) = self.get_constraints(t3, gamma)?;
+
+                let mut C = C1;
+                C.append(&mut C2);
+                C.append(&mut C3);
+                C.push(Constraint::Eq(T1, Type::Bool));
+                C.push(Constraint::Eq(T2.clone(), T3));
+
+                Ok((T2, C))
+            }
         }
     } // END get_constraints
 
@@ -236,7 +272,7 @@ impl ConstraintBasedTyping {
                     C.push_back(Constraint::Eq(*S1, *T1));
                     C.push_back(Constraint::Eq(*S2, *T2));
                     continue;
-                },
+                }
                 Constraint::Eq(lhs, rhs) if lhs.is_tuple() && rhs.is_tuple() => {
                     let Type::Tuple(mut Ss) = lhs.as_tuple() else {
                         unreachable!();

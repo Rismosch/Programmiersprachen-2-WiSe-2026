@@ -8,27 +8,39 @@ fn main() {
     eprintln!();
     eprintln!("references:");
 
-    Harness::infer_constraint_based(
-        [],
-        Term::reference(Term::Unit),
-    );
+    Harness::infer_constraint_based([], Term::reference(Term::Unit));
+
+    Harness::infer_constraint_based([], Term::deref(Term::reference(Term::Unit)));
+
+    Harness::infer_constraint_based([], Term::assign(Term::reference(Term::Unit), Term::Unit));
+
+    Harness::infer_constraint_based([], Term::Location(42));
+
+    // evaluation
+    eprintln!();
+    eprintln!("evaluation:");
 
     Harness::infer_constraint_based(
         [],
-        Term::deref(Term::reference(Term::Unit)),
-    );
-
-    Harness::infer_constraint_based(
-        [],
-        Term::assign(
-            Term::reference(Term::Unit),
-            Term::Unit,
+        Term::letb(
+            "f",
+            Term::abs("x", Some(Type::Nat), Term::succ(Term::var("x"))),
+            Term::letb(
+                "y",
+                Term::reference(Term::Number(1)),
+                Term::seq(&[
+                    Term::assign(
+                        Term::var("y"),
+                        Term::app(Term::var("f"), Term::deref(Term::var("y"))),
+                    ),
+                    Term::assign(
+                        Term::var("y"),
+                        Term::app(Term::var("f"), Term::deref(Term::var("y"))),
+                    ),
+                    Term::deref(Term::var("y")),
+                ]),
+            ),
         ),
-    );
-
-    Harness::infer_constraint_based(
-        [],
-        Term::Location(42),
     );
 }
 

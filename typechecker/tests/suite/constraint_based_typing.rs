@@ -59,7 +59,7 @@ fn should_fail_on_ill_formed_term() {
 #[test]
 fn should_infer_sequence() {
     let gamma = util::to_map([]);
-    let term = Term::seq(Term::Unit, Term::abs("x", None, Term::var("x")));
+    let term = Term::seq(&[Term::Unit, Term::abs("x", None, Term::var("x"))]);
     let inferred = ConstraintBasedTyping::infer(term, gamma).unwrap();
     let Type::Function(T1, T2) = inferred else {
         panic!();
@@ -79,7 +79,7 @@ fn should_infer_sequence() {
 #[test]
 fn should_not_infer_ill_formed_sequence() {
     let gamma = util::to_map([]);
-    let term = Term::seq(Term::abs("x", None, Term::var("x")), Term::Unit);
+    let term = Term::seq(&[Term::abs("x", None, Term::var("x")), Term::Unit]);
     let error = ConstraintBasedTyping::infer(term, gamma).unwrap_err();
     assert_eq!(error.kind, TypeErrorKind::Infer);
 }
@@ -428,40 +428,56 @@ fn should_not_infer_ill_projection() {
 
 #[test]
 fn should_infer_reference() {
-    todo!();
+    let gamma = util::to_map([]);
+    let term = Term::reference(Term::Unit);
+    let inferred = ConstraintBasedTyping::infer(term, gamma).unwrap();
+    assert_eq!(inferred, Type::reference(Type::Unit));
 }
 
 #[test]
 fn should_infer_dereference() {
-    todo!();
+    let gamma = util::to_map([]);
+    let term = Term::deref(Term::reference(Term::Unit));
+    let inferred = ConstraintBasedTyping::infer(term, gamma).unwrap();
+    assert_eq!(inferred, Type::Unit);
 }
 
 #[test]
 fn should_infer_assignment() {
-    todo!();
+    let gamma = util::to_map([]);
+    let term = Term::assign(Term::reference(Term::Unit), Term::Unit);
+    let inferred = ConstraintBasedTyping::infer(term, gamma).unwrap();
+    assert_eq!(inferred, Type::Unit);
 }
 
 #[test]
 fn should_infer_location() {
-    todo!();
-}
-
-#[test]
-fn should_not_infer_ill_reference() {
-    todo!();
+    let gamma = util::to_map([]);
+    let term = Term::asc(Term::loc(42), Type::reference(Type::Unit));
+    let inferred = ConstraintBasedTyping::infer(term, gamma).unwrap();
+    assert_eq!(inferred, Type::reference(Type::Unit));
 }
 
 #[test]
 fn should_not_infer_ill_dereference() {
-    todo!();
+    let gamma = util::to_map([]);
+    let term = Term::deref(Term::Unit);
+    let error = ConstraintBasedTyping::infer(term, gamma).unwrap_err();
+    assert_eq!(error.kind, TypeErrorKind::Infer);
 }
 
 #[test]
 fn should_not_infer_ill_assignment() {
-    todo!();
+    let gamma = util::to_map([]);
+    let term = Term::assign(Term::Unit, Term::reference(Term::Unit));
+    let error = ConstraintBasedTyping::infer(term, gamma).unwrap_err();
+    assert_eq!(error.kind, TypeErrorKind::Infer);
 }
 
 #[test]
 fn should_not_infer_ill_location() {
-    todo!();
+    let gamma = util::to_map([]);
+    let term = Term::asc(Term::loc(42), Type::Unit);
+    let error = ConstraintBasedTyping::infer(term, gamma).unwrap_err();
+    assert_eq!(error.kind, TypeErrorKind::Infer);
 }
