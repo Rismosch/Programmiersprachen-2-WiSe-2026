@@ -425,3 +425,43 @@ fn should_not_infer_ill_projection() {
     let error = ConstraintBasedTyping::infer(term, gamma).unwrap_err();
     assert_eq!(error.kind, TypeErrorKind::Infer);
 }
+
+#[test]
+fn should_infer_reference() {
+    todo!();
+}
+
+#[test]
+fn should_infer_dereference() {
+    todo!();
+}
+
+#[test]
+fn should_infer_assignment() {
+    todo!();
+}
+
+#[test]
+fn should_infer_location() {
+    todo!();
+}
+
+#[test]
+fn should_not_infer_ill_reference() {
+    todo!();
+}
+
+#[test]
+fn should_not_infer_ill_dereference() {
+    todo!();
+}
+
+#[test]
+fn should_not_infer_ill_assignment() {
+    todo!();
+}
+
+#[test]
+fn should_not_infer_ill_location() {
+    todo!();
+}

@@ -60,6 +60,10 @@ impl BidirectionalTyping {
             Term::Pair { t1: _, t2: _ } => todo!(),
             Term::Tuple { ts: _ } => todo!(),
             Term::Projection { t: _, i: _ } => todo!(),
+            Term::Reference { t: _ } => todo!(),
+            Term::Dereference { t: _ } => todo!(),
+            Term::Assignment { t1: _, t2: _ } => todo!(),
+            Term::Location(_) => todo!(),
         }
     } // END infer
 
@@ -133,6 +137,10 @@ impl BidirectionalTyping {
             Term::Pair { t1: _, t2: _ } => todo!(),
             Term::Tuple { ts: _ } => todo!(),
             Term::Projection { t: _, i: _ } => todo!(),
+            Term::Reference { t: _ } => todo!(),
+            Term::Dereference { t: _ } => todo!(),
+            Term::Assignment { t1: _, t2: _ } => todo!(),
+            Term::Location(_) => todo!(),
         }
     } // END check
 }

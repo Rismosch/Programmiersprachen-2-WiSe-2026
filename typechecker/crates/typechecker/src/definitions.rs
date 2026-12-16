@@ -9,6 +9,7 @@ pub enum Type {
     Function(Box<Type>, Box<Type>),
     Product(Box<Type>, Box<Type>),
     Tuple(Vec<Type>),
+    Ref(Box<Type>),
     UnificationVariable(usize),
 }
 
@@ -30,6 +31,10 @@ impl Type {
         Self::Tuple(slice.as_ref().to_vec())
     }
 
+    pub fn reference(T: impl AsRef<Type>) -> Self  {
+        Self::Ref(Box::new(T.as_ref().clone()))
+    }
+
     pub fn var(i: usize) -> Self {
         Self::UnificationVariable(i)
     }
@@ -40,6 +45,7 @@ impl Type {
             Self::Function(_, _) => false,
             Self::Product(_, _) => true,
             Self::Tuple(_) => true,
+            Self::Ref(_) => false,
             Self::UnificationVariable(_) => false,
         }
     }
@@ -50,6 +56,7 @@ impl Type {
             Self::Function(_, _) => self.clone(),
             Self::Product(lhs, rhs) => Self::tuple([*lhs.clone(), *rhs.clone()]),
             Self::Tuple(_) => self.clone(),
+            Self::Ref(_) => self.clone(),
             Self::UnificationVariable(_) => self.clone(),
         }
     }
@@ -92,6 +99,17 @@ pub enum Term {
         t: Box<Term>,
         i: usize,
     },
+    Reference {
+        t: Box<Term>,
+    },
+    Dereference {
+        t: Box<Term>,
+    },
+    Assignment {
+        t1: Box<Term>,
+        t2: Box<Term>,
+    },
+    Location(usize),
 }
 
 impl Term {
@@ -155,6 +173,29 @@ impl Term {
             i,
         }
     }
+
+    pub fn reference(t: impl AsRef<Term>) -> Self {
+        Self::Reference {
+            t: Box::new(t.as_ref().clone()),
+        }
+    }
+
+    pub fn deref(t: impl AsRef<Term>) -> Self {
+        Self::Dereference {
+            t: Box::new(t.as_ref().clone()),
+        }
+    }
+
+    pub fn assign(t1: impl AsRef<Term>, t2: impl AsRef<Term>) -> Self {
+        Self::Assignment {
+            t1: Box::new(t1.as_ref().clone()),
+            t2: Box::new(t2.as_ref().clone()),
+        }
+    }
+
+    pub fn loc(id: usize) -> Self {
+        Self::Location(id)
+    }
 }
 
 //==============================================================================
@@ -181,7 +222,6 @@ impl std::fmt::Display for Type {
                 write!(f, "({} -> {})", T1, T2)
             }
             Self::Product(T1, T2) => write!(f, "({} x {})", T1, T2),
-            Self::UnificationVariable(i) => write!(f, "?{}", i),
             Self::Tuple(Ts) => {
                 let type_string = Ts
                     .iter()
@@ -189,7 +229,9 @@ impl std::fmt::Display for Type {
                     .collect::<Vec<_>>()
                     .join(", ");
                 write!(f, "{{{}}}", type_string)
-            }
+            },
+            Self::Ref(T) => write!(f, "Ref {}", T),
+            Self::UnificationVariable(i) => write!(f, "?{}", i),
         }
     }
 }
@@ -208,8 +250,8 @@ impl std::fmt::Display for Term {
             }
             Self::Application { t1, t2 } => write!(f, "({} {})", t1, t2),
             Self::Sequence { t1, t2 } => write!(f, "({}; {})", t1, t2),
-            Self::Ascription { t, T } => write!(f, "{} as {}", t, T),
-            Self::LetBinding { x, t1, t2 } => write!(f, "let {} = {} in {}", x, t1, t2),
+            Self::Ascription { t, T } => write!(f, "({} as {})", t, T),
+            Self::LetBinding { x, t1, t2 } => write!(f, "(let {} = {} in {})", x, t1, t2),
             Self::Pair { t1, t2 } => write!(f, "{{{}, {}}}", t1, t2),
             Self::Tuple { ts } => {
                 let term_string = ts
@@ -220,6 +262,10 @@ impl std::fmt::Display for Term {
                 write!(f, "{{{}}}", term_string)
             }
             Self::Projection { t, i } => write!(f, "{}.{}", t, i),
+            Self::Reference { t } => write!(f, "(ref {})", t),
+            Self::Dereference { t } => write!(f, "!{}", t),
+            Self::Assignment { t1, t2 } => write!(f, "({} := {})", t1, t2),
+            Self::Location(id) => write!(f, "l{}", id),
         }
     }
 }

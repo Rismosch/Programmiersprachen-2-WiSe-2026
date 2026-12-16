@@ -55,6 +55,7 @@ pub fn unification_variables(T: &Type) -> Vec<&Type> {
         Type::Function(T1, T2) => vec![&**T1, &**T2],
         Type::Product(T1, T2) => vec![&**T1, &**T2],
         Type::Tuple(Ts) => Ts.iter().collect(),
+        Type::Ref(T) => vec![&**T],
         Type::UnificationVariable(_) => return vec![T],
     };
 
@@ -73,6 +74,7 @@ pub fn unification_variables_mut(T: &mut Type) -> Vec<&mut Type> {
         Type::Function(T1, T2) => vec![&mut **T1, &mut **T2],
         Type::Product(T1, T2) => vec![&mut **T1, &mut **T2],
         Type::Tuple(Ts) => Ts.iter_mut().collect(),
+        Type::Ref(T) => vec![&mut **T],
         Type::UnificationVariable(_) => return vec![T],
     };
 

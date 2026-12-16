@@ -4,147 +4,32 @@ use typechecker::Term;
 use typechecker::Type;
 
 fn main() {
-    // constraint-based typing
+    // references
     eprintln!();
-    eprintln!("constraint-based typing!");
-
-    // TAPL with Unit type
-    eprintln!();
-    eprintln!("TAPL with Unit type:");
+    eprintln!("references:");
 
     Harness::infer_constraint_based(
         [],
-        Term::app(
-            Term::abs(
-                "f",
-                None,
-                Term::abs("x", None, Term::app(Term::var("f"), Term::Unit)),
-            ),
-            Term::abs("y", None, Term::var("y")),
-        ),
+        Term::reference(Term::Unit),
     );
 
     Harness::infer_constraint_based(
         [],
-        Term::app(
-            Term::abs(
-                "f",
-                None,
-                Term::abs("x", Some(Type::Unit), Term::app(Term::var("f"), Term::Unit)),
-            ),
-            Term::abs("y", None, Term::var("y")),
-        ),
+        Term::deref(Term::reference(Term::Unit)),
     );
 
     Harness::infer_constraint_based(
         [],
-        Term::app(
-            Term::abs(
-                "f",
-                None,
-                Term::abs("x", None, Term::app(Term::var("f"), Term::Unit)),
-            ),
-            Term::abs("y", Some(Type::funi(Type::Unit)), Term::var("y")),
-        ),
-    );
-
-    // sequence
-    eprintln!();
-    eprintln!("sequence extension:");
-
-    Harness::infer_constraint_based(
-        [],
-        Term::seq(Term::Unit, Term::abs("x", None, Term::var("x"))),
-    );
-
-    Harness::infer_constraint_based(
-        [],
-        Term::seq(Term::abs("x", None, Term::var("x")), Term::Unit),
-    );
-
-    // ascription
-    eprintln!();
-    eprintln!("ascription:");
-
-    Harness::infer_constraint_based([("x", Type::Unit)], Term::asc(Term::var("x"), Type::Unit));
-
-    Harness::infer_constraint_based(
-        [("x", Type::Unit)],
-        Term::asc(Term::var("x"), Type::funi(Type::Unit)),
-    );
-
-    // let binding
-    eprintln!();
-    eprintln!("let binding extension:");
-
-    Harness::infer_constraint_based(
-        [],
-        Term::letb(
-            "x",
+        Term::assign(
+            Term::reference(Term::Unit),
             Term::Unit,
-            Term::app(Term::abs("y", None, Term::var("y")), Term::var("x")),
         ),
     );
 
     Harness::infer_constraint_based(
         [],
-        Term::letb(
-            "x",
-            Term::Unit,
-            Term::app(
-                Term::abs("y", Some(Type::funi(Type::Unit)), Term::var("y")),
-                Term::var("x"),
-            ),
-        ),
+        Term::Location(42),
     );
-
-    // pairs
-    eprintln!();
-    eprintln!("pairs:");
-
-    Harness::infer_constraint_based(
-        [],
-        Term::pair(Term::Unit, Term::abs("x", None, Term::var("x"))),
-    );
-
-    for i in 0..=3 {
-        Harness::infer_constraint_based(
-            [],
-            Term::proj(
-                Term::pair(Term::Unit, Term::abs("x", None, Term::var("x"))),
-                i,
-            ),
-        );
-    }
-
-    eprintln!();
-
-    Harness::infer_constraint_based([], Term::proj(Term::Unit, 1));
-
-    // tuples
-    eprintln!();
-    eprintln!("tuples:");
-
-    Harness::infer_constraint_based(
-        [],
-        Term::app(
-            Term::abs("x", None, Term::var("x")),
-            Term::tuple([Term::Unit, Term::abs("y", None, Term::var("y"))]),
-        ),
-    );
-
-    for i in 0..=3 {
-        Harness::infer_constraint_based(
-            [],
-            Term::proj(
-                Term::app(
-                    Term::abs("x", None, Term::var("x")),
-                    Term::tuple([Term::Unit, Term::abs("y", None, Term::var("y"))]),
-                ),
-                i,
-            ),
-        );
-    }
 }
 
 mod Harness {

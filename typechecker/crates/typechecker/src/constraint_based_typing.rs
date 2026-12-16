@@ -185,7 +185,37 @@ impl ConstraintBasedTyping {
                 C.push(Constraint::IsTupleOfMinLen(T, *i));
 
                 Ok((Ti, C))
-            }
+            },
+            Term::Reference { t } => {
+                let (T, C) = self.get_constraints(t, gamma)?;
+
+                Ok((Type::reference(T), C))
+            },
+            Term::Dereference { t } => {
+                let i = self.fresh_unification_variable();
+                let (T, mut C) = self.get_constraints(t, gamma)?;
+
+                C.push(Constraint::Eq(T, Type::reference(&i)));
+                Ok((i, C))
+            },
+            Term::Assignment { t1, t2 } => {
+                let i = self.fresh_unification_variable();
+
+                let (T1, C1) = self.get_constraints(t1, gamma.clone())?;
+                let (T2, mut C2) = self.get_constraints(t2, gamma)?;
+
+                let mut C = C1;
+                C.append(&mut C2);
+
+                C.push(Constraint::Eq(T1, Type::reference(&i)));
+                C.push(Constraint::Eq(T2, i));
+
+                Ok((Type::Unit, C))
+            },
+            Term::Location(_) => {
+                let i = self.fresh_unification_variable();
+                Ok((i, vec![]))
+            },
         }
     } // END get_constraints
 
@@ -198,11 +228,15 @@ impl ConstraintBasedTyping {
                 Constraint::Eq(lhs, rhs) if lhs == rhs => continue,
                 Constraint::Eq(Type::UnificationVariable(i), T) => (i, T),
                 Constraint::Eq(T, Type::UnificationVariable(i)) => (i, T),
+                Constraint::Eq(Type::Ref(T1), Type::Ref(T2)) => {
+                    C.push_back(Constraint::Eq(*T1, *T2));
+                    continue;
+                }
                 Constraint::Eq(Type::Function(S1, S2), Type::Function(T1, T2)) => {
                     C.push_back(Constraint::Eq(*S1, *T1));
                     C.push_back(Constraint::Eq(*S2, *T2));
                     continue;
-                }
+                },
                 Constraint::Eq(lhs, rhs) if lhs.is_tuple() && rhs.is_tuple() => {
                     let Type::Tuple(mut Ss) = lhs.as_tuple() else {
                         unreachable!();
